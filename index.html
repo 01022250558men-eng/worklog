@@ -38,6 +38,14 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .fd svg{color:var(--red)}
 .fd.on{background:var(--red);color:#fff}
 .fd.on svg{color:#fff}.fd.on .ct{background:rgba(255,255,255,.22);color:#fff}
+.fdw{position:relative}
+.fdx{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:none;gap:2px}
+.fdx button{border:0;background:var(--card);width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--mut)}
+.fdx button:hover{color:var(--red)}
+.fdw.on .fdx button{background:rgba(255,255,255,.18);color:#fff}.fdw.on .fdx button:hover{background:rgba(255,255,255,.32)}
+.fdw.on .fdx,.fdw:hover .fdx,.fdw:focus-within .fdx{display:flex}
+.fdw.on .ct,.fdw:hover .ct,.fdw:focus-within .ct{visibility:hidden}
+.fdw.on .fd,.fdw:hover .fd,.fdw:focus-within .fd{padding-right:86px}
 .fd.add{color:var(--red);border:1.5px dashed var(--redLine);justify-content:center;font-size:15px}
 .fd.add:hover{background:var(--redSf)}
 .fd.ov .ct{background:var(--red);color:#fff}
@@ -280,6 +288,7 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
  .sidefoot{display:none}
  .brand img{height:26px}
  .folders{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+ .fdw.on{grid-column:1/-1}
  .fd{border:1px solid var(--line);min-height:48px}
  .fd.on{border-color:var(--red)}
  .fd.add{border:1.5px dashed var(--redLine)}
@@ -738,9 +747,9 @@ function render(){
 
 function renderFolders(){
  const act=t=>t.status!=='완료',ov=a=>a.some(isOver);
- const row=(id,name,icon,list)=>{const n=list.filter(act).length;return `<button class="fd${U.folder===id?' on':''}${ov(list)?' ov':''}" type="button" data-folder="${esc(id)}" title="${esc(name)}">${icon}<span class="nm">${esc(name)}</span><span class="ct">${n}</span></button>`};
+ const row=(id,name,icon,list,real)=>{const n=list.filter(act).length,on=U.folder===id;return `<div class="fdw${on?' on':''}"><button class="fd${on?' on':''}${ov(list)?' ov':''}" type="button" data-folder="${esc(id)}" title="${esc(name)}">${icon}<span class="nm">${esc(name)}</span><span class="ct">${n}</span></button>${real?`<span class="fdx"><button type="button" data-fren="${esc(id)}" aria-label="${esc(name)} 이름 바꾸기" title="이름 바꾸기">${I.pen}</button><button type="button" data-fdel="${esc(id)}" aria-label="${esc(name)} 삭제" title="폴더 삭제">${I.del}</button></span>`:''}</div>`};
  const none=D.tasks.filter(t=>!fdById(t.folder));
- $('#folders').innerHTML=row('all','전체 업무',I.home,D.tasks)+D.folders.map(f=>row(f.id,f.name,I.folder,D.tasks.filter(t=>t.folder===f.id))).join('')+
+ $('#folders').innerHTML=row('all','전체 업무',I.home,D.tasks)+D.folders.map(f=>row(f.id,f.name,I.folder,D.tasks.filter(t=>t.folder===f.id),true)).join('')+
   (none.length&&D.folders.length?row('none','폴더 없음',I.folder,none):'')+`<button class="fd add" type="button" id="addFolder">${I.plus}새 폴더</button>`;
 }
 function renderQFolder(){
@@ -786,6 +795,8 @@ function kindLabels(){const w=$('#eKind').value==='wait';$('#eWhoL').textContent
 
 /* events */
 document.addEventListener('click',e=>{
+ const frn=e.target.closest('[data-fren]');if(frn){openFold(frn.dataset.fren);return}
+ const fdl=e.target.closest('[data-fdel]');if(fdl){delFolder(fdl.dataset.fdel);return}
  const fdb=e.target.closest('[data-folder]');if(fdb){U.folder=fdb.dataset.folder;U.tab='all';sel.clear();render();if(matchMedia('(max-width:900px)').matches)$('.ovw').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('#addFolder')){openFold('');return}
  const ac=e.target.closest('[data-act]');if(ac){({xls:openXls,rep:openRep,set:()=>openSet('env')})[ac.dataset.act]();return}
@@ -941,8 +952,9 @@ $('#fdOk').onclick=e=>{const v=$('#fdName').value.trim();if(!v){e.preventDefault
 $('#dFold').addEventListener('close',()=>{if($('#dFold').returnValue!=='ok')return;const v=$('#fdName').value.trim();if(!v)return;
  const f=fdById(foldEdit);if(f){f.name=v;commit(true);toast('폴더 이름을 바꿨어요')}else{const id='f'+uid();D.folders.push({id,name:v});U.folder=id;U.tab='all';commit(true);toast(`"${v}" 폴더를 만들었어요`)}});
 $('#fdRen').onclick=()=>openFold(U.folder);
-$('#fdDel').onclick=()=>{const f=fdById(U.folder);if(!f)return;const n=D.tasks.filter(t=>t.folder===f.id);
- ask(`"${f.name}" 폴더를 삭제할까요?`,n.length?`폴더 안의 업무 ${n.length}건은 지워지지 않고 "폴더 없음"으로 옮겨져요.`:'빈 폴더라 바로 지워져요.',()=>{n.forEach(t=>{t.folder='';t.upd=Date.now()});D.folders=D.folders.filter(x=>x!==f);U.folder='all';commit(true);toast('폴더를 삭제했어요')});};
+$('#fdDel').onclick=()=>delFolder(U.folder);
+function delFolder(id){const f=fdById(id);if(!f)return;const n=D.tasks.filter(t=>t.folder===f.id);
+ ask(`"${f.name}" 폴더를 삭제할까요?`,n.length?`폴더 안의 업무 ${n.length}건은 지워지지 않고 "폴더 없음"으로 옮겨져요.`:'빈 폴더라 바로 지워져요.',()=>{n.forEach(t=>{t.folder='';t.upd=Date.now()});D.folders=D.folders.filter(x=>x!==f);if(U.folder===f.id)U.folder='all';commit(true);toast('폴더를 삭제했어요')});}
 
 /* fab */
 const fab=$('#fab');
