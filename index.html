@@ -4,120 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WorkLog</title>
-<meta name="theme-color" content="#15171a">
-<meta name="description" content="개인 업무 메모장 WorkLog. 요청자, 할 일, 마감일을 한 줄로 바로 기록하고, 상태별 건수와 총 수행 시간, 내일 핵심 업무 3개를 위쪽 짙은 띠에서 봅니다. 아래에서는 내 할 일과 답변 대기를 두 칸으로 나눠 상태 탭, 분류·기간 필터, 검색, 정렬, 달력 보기, 타이머, 완료 결과 기록을 써 볼 수 있습니다. 할 일 관리 앱, 업무 일지, 투두 대시보드와 비슷합니다.">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="YUJINCO 개인 업무 메모장 WorkLog. 업무 폴더별로 할 일과 답변 대기를 기록하고 상태·마감·수행 시간을 관리합니다.">
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#141518);--sf:light-dark(#f6f5f2,#1c1d21);--card:light-dark(#ffffff,#202227);
---ink:light-dark(#15171a,#ecebe8);--mut:light-dark(#62656b,#a3a6ad);--line:light-dark(#e3e2de,#2e3036);
---band:#15171a;--bandInk:#f3f2ee;--bandMut:#9a9da4;--bandLine:#2c2f35;--bandSf:#1f2226;
---acc:light-dark(#2350d8,#86a8ff);--accSf:light-dark(#eaf0ff,#1d2640);
---red:light-dark(#c8102e,#ff6b72);--redSf:light-dark(#fdf0f1,#2b1619);--redLine:light-dark(#f1c3c9,#5a252b);
---yel:#ffd84a;--r:10px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+--bg:#f5f5f6;--card:#ffffff;--sf:#f3f3f4;--ink:#1a1a1a;--mut:#6b6d72;--line:#e6e6e8;
+--red:#c8102e;--redD:#a50d26;--redSf:#fdf0f2;--redLine:#f3c4cc;--acc:#1a1a1a;--accSf:#ededee;--r:12px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
-@media(min-width:1320px){.wrap{padding-inline:40px}}
 
-/* top band */
-.band{background:var(--band);color:var(--bandInk);padding-bottom:28px}
-header{display:flex;align-items:center;gap:12px;min-height:64px}
-.logo{font-weight:800;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
-.logo i{width:22px;height:22px;border-radius:6px;background:var(--yel);display:inline-block;position:relative}
-.logo i::after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;background:var(--band);box-shadow:0 4px 0 var(--band),0 8px 0 var(--band)}
-.today{color:var(--bandMut);font-size:14px}
-.sync{border:0;background:none;height:40px;padding:0 6px;border-radius:8px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--bandMut);margin-left:auto;white-space:nowrap}
-.sync b{width:8px;height:8px;border-radius:50%;background:#5ccf8e}
-.sync.busy b{background:var(--yel)}.sync.err{color:#ff8a8f}.sync.err b{background:#ff6b72}.sync.off b{background:#777}
-#printArea{display:none}
-@media print{body>*:not(#printArea){display:none!important}#printArea{display:block;color:#000;background:#fff;font-size:12pt}#printArea .rep{border:0;padding:0}}
-.hbtn{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--bandLine);background:transparent;color:var(--bandInk);font-size:14px;white-space:nowrap}
-.hbtn:hover{background:var(--bandSf)}
-.hacts{display:flex;gap:8px}
-#menuBtn{display:none}
-@media(max-width:760px){.hacts .hbtn span{display:none}.hacts .hbtn{width:40px;justify-content:center;padding:0}.today{display:none}}
+/* shell */
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.side{background:var(--card);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px}
+.brand .lg{display:grid;gap:4px;padding:2px 6px 0}
+.brand img{height:30px;width:auto;display:block}
+.brand small{font-size:12.5px;color:var(--mut);font-weight:600}
+.mact{display:none;margin-left:auto;gap:2px}
+.fhd{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mut);padding:0 8px;margin-top:6px}
+.folders{display:grid;gap:4px}
+.fd{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;border-radius:10px;padding:0 12px;font-size:15.5px;font-weight:600;text-align:left;color:var(--ink)}
+.fd:hover{background:var(--sf)}
+.fd .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd .ct{font-size:12.5px;font-weight:700;color:var(--mut);background:var(--sf);border-radius:999px;padding:1px 8px;min-width:26px;text-align:center}
+.fd svg{color:var(--red)}
+.fd.on{background:var(--red);color:#fff}
+.fd.on svg{color:#fff}.fd.on .ct{background:rgba(255,255,255,.22);color:#fff}
+.fd.add{color:var(--red);border:1.5px dashed var(--redLine);justify-content:center;font-size:15px}
+.fd.add:hover{background:var(--redSf)}
+.fd.ov .ct{background:var(--red);color:#fff}
+.fd.on.ov .ct{background:#fff;color:var(--red)}
+.sidefoot{margin-top:auto;display:grid;gap:4px;border-top:1px solid var(--line);padding-top:12px}
+.sbtn{display:flex;align-items:center;gap:10px;min-height:42px;border:0;background:none;border-radius:9px;padding:0 12px;font-size:14.5px;color:var(--ink);text-align:left}
+.sbtn:hover{background:var(--sf)}
+.sbtn svg{color:var(--mut)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);border:0;background:none;min-height:38px;padding:0 12px;border-radius:9px;text-align:left}
+.sync:hover{background:var(--sf)}
+.sync b{width:8px;height:8px;border-radius:50%;background:#1e9e5a;flex:none}
+.sync.busy b{background:#e0a400}.sync.err{color:var(--red)}.sync.err b{background:var(--red)}.sync.off b{background:#999}
+.ib{border:0;background:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:var(--mut)}
+.ib:hover{background:var(--sf);color:var(--ink)}
 
-/* quick entry */
-.quick{margin-top:8px}
-.quick h1{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:12px 0 4px;letter-spacing:-.02em}
-.quick p.hint{margin:0 0 14px;color:var(--bandMut);font-size:14px}
-.qf{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr) minmax(0,1.5fr) auto;gap:8px;background:#fff;color:#15171a;border-radius:14px;padding:8px}
-.qf label{display:flex;flex-direction:column;justify-content:center;padding:6px 12px;border-radius:9px;background:#f4f3ef}
-.qf label span{font-size:12px;color:#62656b;font-weight:600}
-.qf input{border:0;background:transparent;padding:2px 0;font-size:16px;outline:none;width:100%;color:#15171a}
-.qf input::placeholder{color:#a0a2a6}
+.main{display:flex;flex-direction:column;gap:16px;padding:20px clamp(16px,2.4vw,32px) 120px;max-width:1360px;width:100%}
+.top{order:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ttl{display:flex;align-items:center;gap:6px;margin-right:auto}
+.ttl h1{font-size:clamp(22px,2.4vw,28px);margin:0;letter-spacing:-.02em;line-height:1.2}
+.ttl .sub{font-size:14px;color:var(--mut);margin-left:6px}
+.srch{flex:0 1 380px;display:flex;align-items:center;gap:8px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}
+.srch input{border:0;background:none;outline:none;flex:1;font-size:16px}
+.srch:focus-within{border-color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+
+/* quick */
+.quick{order:2;padding:16px}
+.quick h2{font-size:17px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.quick h2 svg{color:var(--red)}
+.quick p.hint{margin:0 0 12px;color:var(--mut);font-size:13.5px}
+.qf{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,2.6fr) minmax(0,1.5fr) auto;gap:8px}
+.qf label{display:flex;flex-direction:column;justify-content:center;padding:6px 12px;border-radius:10px;background:var(--sf);border:1px solid transparent}
+.qf label>span{font-size:12px;color:var(--mut);font-weight:600}
+.qf input,.qf select{border:0;background:transparent;padding:2px 0;font-size:16px;outline:none;width:100%}
 .qf .dt{display:flex;gap:6px}
 .qf .dt input[type=time]{max-width:96px}
-.qf label:focus-within{box-shadow:inset 0 0 0 2px #2350d8;background:#fff}
-.qf label.err{box-shadow:inset 0 0 0 2px #c8102e;background:#fff}
-.qsub{height:100%;min-height:56px;padding:0 22px;border:0;border-radius:10px;background:#15171a;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px;justify-content:center}
-.qsub:hover{background:#2a2d33}
-.qopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px;font-size:14px;color:var(--bandMut)}
-.seg{display:inline-flex;background:var(--bandSf);border-radius:9px;padding:3px;border:1px solid var(--bandLine)}
-.seg button{border:0;background:transparent;color:var(--bandMut);height:34px;padding:0 12px;border-radius:7px;font-size:14px;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--bandInk);color:var(--band)}
-.chipq{border:1px solid var(--bandLine);background:transparent;color:var(--bandInk);height:34px;padding:0 12px;border-radius:999px;font-size:14px}
-.chipq:hover{background:var(--bandSf)}
-.qerr{color:#ff8a8f;font-size:14px;margin-top:8px;min-height:0}
+.qf label:focus-within{border-color:var(--red);background:#fff}
+.qf label.err{border-color:var(--red);background:#fff}
+.qsub{min-height:56px;padding:0 22px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px;justify-content:center}
+.qsub:hover{background:var(--redD)}
+.qopts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:13.5px;color:var(--mut)}
+.seg{display:inline-flex;background:var(--sf);border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--mut);height:34px;padding:0 12px;border-radius:7px;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.chipq{border:1px solid var(--line);background:var(--card);height:34px;padding:0 12px;border-radius:999px;font-size:14px}
+.chipq:hover{border-color:var(--red);color:var(--red)}
+.qerr{color:var(--red);font-size:14px;margin-top:8px}
 .qerr:empty{display:none}
-@media(max-width:860px){.qf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qf .lt{grid-column:1/-1;order:-1}.qsub{grid-column:1/-1}}
-@media(max-width:480px){.qf{grid-template-columns:minmax(0,1fr)}.qf .dt input[type=time]{max-width:88px}}
+@media(max-width:1180px){.qf{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.qf .lt{grid-column:1/-1;order:-1}.qsub{grid-column:1/-1}}
+@media(max-width:560px){.qf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qf .dtl{grid-column:1/-1}}
 
 /* overview */
-.ovw{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-top:22px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--bandLine);border:1px solid var(--bandLine);border-radius:14px;overflow:hidden}
-.st{background:var(--band);border:0;text-align:left;padding:14px 16px 16px;display:flex;flex-direction:column;gap:2px;color:var(--bandInk)}
-.st:hover{background:var(--bandSf)}
-.st small{font-size:13px;color:var(--bandMut);font-weight:600}
-.st strong{font-size:clamp(28px,3.4vw,40px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.st.red strong{color:#ff6b72}.st.red small{color:#ff9aa0}
-.st.on{box-shadow:inset 0 -3px 0 var(--bandInk)}
-.st.time strong{font-size:clamp(24px,2.8vw,34px)}
-.st em{font-style:normal;font-size:12px;color:var(--bandMut)}
-.mit{background:var(--yel);color:#15171a;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column}
-.mit h2{font-size:17px;margin:0;display:flex;justify-content:space-between;align-items:baseline}
-.mit h2 span{font-size:13px;font-weight:600;color:#5a4d12}
-.mit ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;flex:1}
-.mit li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.55);border-radius:9px;min-height:44px;padding:6px 10px}
-.mit li b{width:24px;height:24px;border-radius:50%;background:#15171a;color:var(--yel);display:grid;place-items:center;font-size:13px;flex:none}
-.mit li button{border:0;background:none;padding:0;text-align:left;font-weight:600;flex:1;font-size:15px;color:#15171a}
-.mit li small{color:#5a4d12;font-size:13px;white-space:nowrap}
-.mit li.empty{background:transparent;border:1.5px dashed rgba(21,23,26,.3);color:#5a4d12;font-size:14px}
-.mit li.empty b{background:rgba(21,23,26,.2);color:#15171a}
-@media(max-width:900px){.ovw{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.st{padding:10px 12px 12px}.st small{font-size:12px}}
+.ovw{order:3;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.st:hover{border-color:var(--redLine)}
+.st .h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.st .h i{width:30px;height:30px;border-radius:8px;background:var(--redSf);color:var(--red);display:grid;place-items:center}
+.st .h svg{width:17px;height:17px}
+.st strong{font-size:clamp(26px,2.6vw,34px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.st strong small{font-size:15px;font-weight:600;color:var(--mut);margin-left:3px}
+.st em{font-style:normal;font-size:12.5px;color:var(--mut)}
+.st.red{border-color:var(--redLine);background:var(--redSf)}
+.st.red strong{color:var(--red)}.st.red .h i{background:var(--red);color:#fff}
+.st.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.mit{padding:16px;display:flex;flex-direction:column}
+.mit h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.mit h2 i{width:30px;height:30px;border-radius:8px;background:var(--red);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.mit h2 span{margin-left:auto;font-size:13px;font-weight:600;color:var(--mut)}
+.mit ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;flex:1;align-content:start}
+.mit li{display:flex;align-items:center;gap:10px;background:var(--sf);border-radius:10px;min-height:46px;padding:6px 10px}
+.mit li b{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.mit li button{border:0;background:none;padding:0;text-align:left;font-weight:600;flex:1;font-size:15px}
+.mit li small{color:var(--mut);font-size:13px;white-space:nowrap}
+.mit li.empty{background:transparent;border:1.5px dashed var(--line);color:var(--mut);font-size:14px}
+.mit li.empty b{background:var(--line);color:var(--mut)}
+@media(max-width:1180px){.ovw{grid-template-columns:minmax(0,1fr)}}
 
 /* work area */
-main{padding-block:20px 120px}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:12px}
+.work{order:4;padding:6px 16px 16px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 -16px 12px;padding:0 12px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;border:0;background:none;height:44px;padding:0 12px;font-size:15px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
-.tab span{font-size:12px;background:var(--sf);border-radius:999px;padding:1px 7px;font-weight:600}
-.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
-.tab.red{color:var(--red)}.tab.red[aria-selected=true]{border-color:var(--red)}
-.tab.red span{background:var(--redSf)}
+.tab{flex:none;border:0;background:none;height:48px;padding:0 12px;font-size:15px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:6px}
+.tab span{font-size:12px;background:var(--sf);border-radius:999px;padding:1px 7px;font-weight:700}
+.tab[aria-selected=true]{color:var(--red);border-color:var(--red)}
+.tab[aria-selected=true] span{background:var(--redSf)}
 .tab svg{width:15px;height:15px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.srch{flex:1 1 260px;display:flex;align-items:center;gap:8px;height:44px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:var(--bg)}
-.srch input{border:0;background:none;outline:none;flex:1;font-size:16px}
-.srch:focus-within{border-color:var(--acc)}
-.ctl{height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 12px;font-size:15px}
+.ctl{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:15px}
 select.ctl{padding-right:28px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 19px,calc(100% - 10px) 19px;background-size:5px 5px;background-repeat:no-repeat}
-.range{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;height:44px;padding:0 4px 0 10px}
+.range{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;height:44px;padding:0 4px 0 10px;background:var(--card)}
 .range input{border:0;background:none;font-size:15px;outline:none;width:136px}
 .range .x{border:0;background:none;width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:var(--mut)}
 .range.bad{border-color:var(--red)}
-.views{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.views button{border:0;background:var(--bg);height:42px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
-.views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.views{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.views button{border:0;background:var(--card);height:42px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.views button[aria-pressed=true]{background:var(--red);color:#fff}
 .fbtn{display:none}
 .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;font-size:14px;color:var(--mut)}
 .bulk label{display:flex;align-items:center;gap:8px;height:36px}
@@ -128,78 +145,60 @@ select.ctl{padding-right:28px;appearance:none;background-image:linear-gradient(4
 .rmsg{color:var(--red);font-size:14px;width:100%}
 .rmsg:empty{display:none}
 .grow{margin-left:auto}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);margin:0}
-@media(max-width:760px){
- .fbtn{display:flex}
- .tools .opt{display:none}
- .tools.open .opt{display:flex}
- .tools .range,.tools select.ctl{flex:1 1 100%}
- .range input{flex:1;width:auto}
-}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);margin:0}
 
-/* columns */
 .mseg{display:none}
-.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
-.col h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.col h2 span{font-size:14px;color:var(--mut);font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+.col h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.col h2 span{font-size:14px;color:var(--red);font-weight:700}
 .col h2 small{margin-left:auto;font-size:13px;color:var(--mut);font-weight:500}
 .col.wait{background:var(--sf);border-radius:14px;padding:14px}
 .list{display:grid;gap:10px}
-@media(max-width:900px){
- .cols{grid-template-columns:minmax(0,1fr)}
- .mseg{display:flex;margin-bottom:12px;background:var(--sf);border-radius:10px;padding:4px}
- .mseg button{flex:1;height:44px;border:0;background:none;border-radius:8px;font-weight:700;font-size:15px;color:var(--mut)}
- .mseg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
- .cols[data-pane=todo] .wait,.cols[data-pane=wait] .todo{display:none}
- .col h2{display:none}
- .col.wait{background:none;padding:0}
-}
 
 /* card */
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;transition:box-shadow .2s,border-color .2s}
-.card:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line))}
-.card.over{background:var(--redSf);border-color:var(--redLine)}
-.card.done{opacity:.72}
-.card.done h3{text-decoration:line-through;text-decoration-color:var(--mut)}
-.card.flash{box-shadow:0 0 0 3px var(--yel)}
-.top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;transition:box-shadow .2s,border-color .2s}
+.tk:hover{border-color:#cfd0d3}
+.tk.over{background:var(--redSf);border-color:var(--redLine)}
+.tk.done{opacity:.7}
+.tk.done h3{text-decoration:line-through;text-decoration-color:var(--mut)}
+.tk.flash{box-shadow:0 0 0 3px rgba(200,16,46,.35)}
+.tp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
 .lab{color:var(--mut);font-weight:600}
+.fdl{color:var(--red);font-weight:700}
 .pill{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;line-height:1.4}
-.p-wait{background:var(--ink);color:var(--bg)}
+.p-wait{background:var(--ink);color:#fff}
 .p-memo{border:1px dashed var(--mut);color:var(--mut)}
-.p-mit{background:var(--yel);color:#15171a}
+.p-mit{border:1.5px solid var(--red);color:var(--red)}
 .p-over{background:var(--red);color:#fff}
-.ib{border:0;background:none;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--mut)}
-.ib:hover{background:var(--sf);color:var(--ink)}
-.ib.star.on{color:#d9a400}.ib.star.on svg{fill:#ffd84a;stroke:#c99600}
-.card h3{margin:0;font-size:16.5px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
-.card h3 button{all:unset;cursor:pointer}
+.ib.star.on{color:#e0a400}.ib.star.on svg{fill:#ffcf33;stroke:#d39b00}
+.tk .ib{width:36px;height:36px}
+.tk h3{margin:0;font-size:16.5px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+.tk h3 button{all:unset;cursor:pointer}
 .meta{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 12px}
 .meta b{color:var(--ink);font-weight:600}
 .meta .ov{color:var(--red);font-weight:700}
 .acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
-.ss{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;padding:0 28px 0 10px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 15px,calc(100% - 10px) 15px;background-size:5px 5px;background-repeat:no-repeat}
-.ss[data-s=진행중]{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent);background-color:var(--accSf)}
+.ss{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;padding:0 28px 0 10px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 15px,calc(100% - 10px) 15px;background-size:5px 5px;background-repeat:no-repeat}
+.ss[data-s=진행중]{background-color:var(--ink);color:#fff;border-color:var(--ink)}
 .ss[data-s=완료]{color:var(--mut)}
 .ss[data-s=보류]{border-style:dashed;color:var(--mut)}
-.tm{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;font-size:14px;font-variant-numeric:tabular-nums;font-weight:600}
+.tm{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;font-size:14px;font-variant-numeric:tabular-nums;font-weight:600}
 .tm svg{width:15px;height:15px}
-.tm.run{background:var(--acc);border-color:var(--acc);color:#fff}
+.tm.run{background:var(--red);border-color:var(--red);color:#fff}
 .tm.run svg{fill:currentColor}
 .sp{flex:1}
-.btxt{height:36px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-size:14px;font-weight:600}
-.btxt:hover{background:var(--sf)}
+.btxt{height:36px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;font-size:14px;font-weight:600}
+.btxt:hover{border-color:var(--red);color:var(--red)}
 .det{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;display:grid;gap:10px;font-size:14.5px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .two>div{background:var(--sf);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
-.card.over .two>div{background:var(--bg)}
+.tk.over .two>div{background:#fff}
 .det h4{margin:0 0 4px;font-size:12.5px;color:var(--mut)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{font-size:13px;color:var(--acc)}
+.tags span{font-size:13px;color:var(--red)}
 .foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
-.res{border-left:3px solid var(--ink);padding:2px 0 2px 10px;white-space:pre-wrap}
-@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}.card{padding:12px}}
-.empty{border:1.5px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--mut);font-size:15px}
+.res{border-left:3px solid var(--red);padding:2px 0 2px 10px;white-space:pre-wrap}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--mut);font-size:15px;background:var(--card)}
 .empty button{margin-top:10px}
 
 /* calendar */
@@ -208,11 +207,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);margin:0}
 .calh strong{font-size:18px;margin-right:auto}
 .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .dow{font-size:13px;color:var(--mut);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.day{min-height:104px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px;background:var(--bg);border-top:0;border-left:0;text-align:left;font-size:13px}
+.day{min-height:104px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:3px;background:var(--card);border-top:0;border-left:0;text-align:left;font-size:13px}
 .day:nth-child(7n){border-right:0}
 .day .n{font-weight:700;font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
-.day.today .n{background:var(--ink);color:var(--bg)}
-.day.sel{background:var(--sf)}
+.day.today .n{background:var(--red);color:#fff}
+.day.sel{background:var(--redSf)}
 .day.blank{background:var(--sf);cursor:default}
 .cc{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px;padding:1px 6px;background:var(--sf);border-left:3px solid var(--ink)}
 .cc.w{border-left-color:var(--mut)}
@@ -223,16 +222,13 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);margin:0}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--ink)}.dots i.o{background:var(--red)}
 .dayl{margin-top:16px}
 .dayl h3{font-size:16px;margin:0 0 10px}
-@media(max-width:700px){.day{min-height:56px;align-items:center}.cc,.more{display:none}.dots{display:flex}}
 
-/* fab */
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:56px;padding:0 20px;border-radius:28px;border:0;background:var(--band);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translateY(12px);transition:.2s}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));height:56px;padding:0 20px;border-radius:28px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(200,16,46,.35);opacity:0;pointer-events:none;transform:translateY(12px);transition:.2s;z-index:5}
 .fab.show{opacity:1;pointer-events:auto;transform:none}
-:root[data-theme=dark] .fab,.fab{outline:1px solid rgba(255,255,255,.12)}
 
 /* dialogs */
-dialog{border:0;padding:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(10,11,13,.5)}
+dialog{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,20,22,.5)}
 dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
 .dh{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .dh h2{font-size:19px;margin:0;flex:1}
@@ -241,18 +237,20 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
 .f{display:grid;gap:5px}
 .f>span{font-size:13.5px;font-weight:600;color:var(--mut)}
 .f>em{font-style:normal;font-size:13px;color:var(--mut)}
-.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:10px 12px;font-size:16px;width:100%}
+.f>em a{color:var(--red)}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:10px 12px;font-size:16px;width:100%}
 .f textarea{min-height:84px;resize:vertical}
-.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--acc)}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--red)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.pri{height:44px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);padding:0 18px;font-weight:700;font-size:15px}
-.sec{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 16px;font-weight:600;font-size:15px}
+.pri{height:44px;border:0;border-radius:10px;background:var(--red);color:#fff;padding:0 18px;font-weight:700;font-size:15px}
+.pri:hover{background:var(--redD)}.pri:disabled{opacity:.6}
+.sec{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 16px;font-weight:600;font-size:15px}
 .dang{height:44px;border:0;border-radius:10px;background:var(--red);color:#fff;padding:0 18px;font-weight:700;font-size:15px}
 .dl{margin-right:auto;color:var(--red);border:0;background:none;font-weight:600;font-size:15px;height:44px;padding:0 6px}
-.note{font-size:13.5px;color:var(--mut);background:var(--sf);border-radius:9px;padding:10px 12px}
+.note{font-size:13.5px;color:var(--mut);background:var(--sf);border-radius:9px;padding:10px 12px;margin:0}
 .stabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 20px;overflow-x:auto}
 .stabs button{border:0;background:none;height:44px;padding:0 10px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;flex:none}
-.stabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.stabs button[aria-selected=true]{color:var(--red);border-color:var(--red)}
 .catl{display:flex;flex-wrap:wrap;gap:6px}
 .catl span{display:flex;align-items:center;gap:2px;background:var(--sf);border-radius:999px;padding:0 4px 0 12px;height:34px;font-size:14px}
 .catl button{border:0;background:none;width:28px;height:28px;border-radius:50%;color:var(--mut)}
@@ -267,41 +265,97 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
 .rep ul{margin:0;padding-left:18px}
 .srow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .srow:last-child{border:0}
-.srow b{font-weight:600}
+.srow b{font-weight:600;text-align:right}
+#toast{position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{background:var(--red)}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block;color:#000;background:#fff;font-size:12pt}#printArea .rep{border:0;padding:0}}
+
+/* tablet & phone: folders on top */
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px 14px;gap:10px}
+ .mact{display:flex}
+ .sidefoot{display:none}
+ .brand img{height:26px}
+ .folders{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+ .fd{border:1px solid var(--line);min-height:48px}
+ .fd.on{border-color:var(--red)}
+ .fd.add{border:1.5px dashed var(--redLine)}
+ .fhd{margin-top:0}
+ .main{padding:14px 16px 120px;gap:14px}
+ .ovw{order:1}.quick{order:2}.top{order:3}.work{order:4}
+ .top .tacts{display:none}
+ .srch{flex:1 1 100%}
+ .cols{grid-template-columns:minmax(0,1fr)}
+ .mseg{display:flex;margin-bottom:12px;background:var(--sf);border-radius:10px;padding:4px}
+ .mseg button{flex:1;height:44px;border:0;background:none;border-radius:8px;font-weight:700;font-size:15px;color:var(--mut)}
+ .mseg button[aria-pressed=true]{background:var(--card);color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+ .cols[data-pane=todo] .wait,.cols[data-pane=wait] .todo{display:none}
+ .col h2{display:none}
+ .col.wait{background:none;padding:0}
+ .fbtn{display:flex;align-items:center}
+ .tools .opt{display:none}
+ .tools.open .opt{display:flex}
+ .tools .range,.tools select.ctl{flex:1 1 100%}
+ .range input{flex:1;width:auto}
+ .views{margin-left:0}
+}
 @media(max-width:600px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .st{padding:12px}
+ .two{grid-template-columns:minmax(0,1fr)}
+ .tk{padding:12px}
+ .work{padding:4px 12px 12px}.tabs{margin:0 -12px 12px}
  dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:92dvh}
  dialog form,dialog .in{max-height:92dvh}
  .row2{grid-template-columns:minmax(0,1fr)}
  .df{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .day{min-height:56px;align-items:center}.cc,.more{display:none}.dots{display:flex}
 }
-#toast{position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);z-index:9}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-#toast.err{background:var(--red);color:#fff}
-.sample{font-size:13px;color:var(--mut);margin-top:20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="band">
- <div class="wrap">
-  <header>
-   <div class="logo"><i></i>WorkLog</div>
-   <span class="today" id="today"></span>
-   <button class="sync" id="sync" type="button" title="동기화 상태"><b></b><span id="syncT">불러오는 중…</span></button>
-   <div class="hacts">
-    <button class="hbtn" id="xlsBtn" type="button" title="엑셀 저장"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span>엑셀 저장</span></button>
-    <button class="hbtn" id="repBtn" type="button" title="보고서 출력"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg><span>보고서 출력</span></button>
-    <button class="hbtn" id="setBtn" type="button" title="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>설정</span></button>
+<div class="app">
+ <aside class="side">
+  <div class="brand">
+   <div class="lg"><img src="logo.png" alt="YUJINCO"><small>개인 업무 메모장 WorkLog</small></div>
+   <div class="mact">
+    <button class="ib" type="button" id="mSync" aria-label="동기화 상태"></button>
+    <button class="ib" type="button" data-act="xls" aria-label="엑셀 저장"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
+    <button class="ib" type="button" data-act="rep" aria-label="보고서 출력"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg></button>
+    <button class="ib" type="button" data-act="set" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
    </div>
+  </div>
+  <div class="fhd">업무 폴더</div>
+  <nav class="folders" id="folders" aria-label="업무 폴더"></nav>
+  <div class="sidefoot">
+   <button class="sync" id="sync" type="button" title="동기화 상태"><b></b><span id="syncT">불러오는 중…</span></button>
+   <button class="sbtn" type="button" data-act="xls"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>엑셀 저장</button>
+   <button class="sbtn" type="button" data-act="rep"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>보고서 출력</button>
+   <button class="sbtn" type="button" data-act="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>설정</button>
+  </div>
+ </aside>
+
+ <div class="main">
+  <header class="top">
+   <div class="ttl"><h1 id="ttl">전체 업무</h1><span class="sub" id="ttlSub"></span>
+    <button class="ib" type="button" id="fdRen" aria-label="폴더 이름 바꾸기" title="폴더 이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>
+    <button class="ib" type="button" id="fdDel" aria-label="폴더 삭제" title="폴더 삭제"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+   </div>
+   <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="업무명, 내용, 요청자, 태그 검색" aria-label="검색"></label>
   </header>
 
-  <section class="quick" id="quick">
-   <h1>지금 받은 일, 30초 안에 적어 두기</h1>
+  <section class="quick card" id="quick">
+   <h2><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>지금 받은 일, 30초 안에 적어 두기</h2>
    <p class="hint">할 일만 적어도 저장돼요. 마감일이 없으면 메모로 남고, 나중에 할 일로 바꿀 수 있어요.</p>
    <form class="qf" id="qForm" novalidate>
+    <label><span>폴더</span><select id="qFolder"></select></label>
     <label><span id="qWhoL">요청자</span><input id="qWho" autocomplete="off" placeholder="김과장님"></label>
     <label class="lt" id="qTitleL"><span>할 일</span><input id="qTitle" autocomplete="off" placeholder="견적서 수정"></label>
-    <label><span id="qDateL">마감일</span><span class="dt"><input type="date" id="qDate"><input type="time" id="qTime" step="1800"></span></label>
+    <label class="dtl"><span id="qDateL">마감일</span><span class="dt"><input type="date" id="qDate"><input type="time" id="qTime" step="1800"></span></label>
     <button class="qsub" type="submit"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>기록</button>
    </form>
    <div class="qerr" id="qErr" role="alert"></div>
@@ -316,54 +370,61 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
 
   <section class="ovw">
    <div class="stats" id="stats"></div>
-   <div class="mit">
-    <h2>내일 핵심 업무 3 <span id="mitDate"></span></h2>
+   <div class="mit card">
+    <h2><i>MIT</i>내일 핵심 업무 3 <span id="mitDate"></span></h2>
     <ol id="mitList"></ol>
+   </div>
+  </section>
+
+  <section class="work card" id="work">
+   <nav class="tabs" id="tabs" role="tablist"></nav>
+   <div class="tools" id="tools">
+    <button class="ctl fbtn" id="fBtn" type="button">필터·보기</button>
+    <select class="ctl opt" id="fCat" aria-label="분류"></select>
+    <div class="range opt" id="range"><input type="date" id="fFrom" aria-label="시작일"><span>~</span><input type="date" id="fTo" aria-label="종료일"><button type="button" class="x" id="fClr" aria-label="기간 지우기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <select class="ctl opt" id="fSort" aria-label="정렬"><option value="due">마감기한 빠른 순</option><option value="new">등록 최신순</option></select>
+    <div class="views opt" role="group" aria-label="보기 방식">
+     <button type="button" id="vList" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>목록</button>
+     <button type="button" id="vCal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>달력</button>
+    </div>
+    <div class="rmsg" id="rMsg"></div>
+   </div>
+   <div class="bulk" id="bulk">
+    <label><input type="checkbox" id="selAll">전체 선택</label>
+    <button class="lnk red" type="button" id="delSel" disabled>선택삭제</button>
+    <button class="lnk red" type="button" id="clrAll">전체비우기</button>
+    <button class="lnk grow" type="button" id="expAll">모두 펼치기</button>
+   </div>
+   <div id="listView">
+    <div class="mseg" role="group" aria-label="목록 구분"><button type="button" id="mTodo" aria-pressed="true"></button><button type="button" id="mWait" aria-pressed="false"></button></div>
+    <div class="cols" id="cols" data-pane="todo">
+     <section class="col todo"><h2>내 할 일 <span id="cTodo"></span><small id="sortLbl"></small></h2><div class="list" id="todoList"></div></section>
+     <section class="col wait"><h2>답변 대기 <span id="cWait"></span><small>확인 기한 가까운 순</small></h2><div class="list" id="waitList"></div></section>
+    </div>
+   </div>
+   <div id="calView" hidden>
+    <div class="cal">
+     <div class="calh"><strong id="calT"></strong><button class="ib" type="button" id="calPrev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="btxt" type="button" id="calNow">오늘</button><button class="ib" type="button" id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+     <div class="grid7" id="calDow"></div>
+     <div class="grid7" id="calGrid"></div>
+    </div>
+    <div class="dayl"><h3 id="dayT"></h3><div class="list" id="dayList"></div></div>
    </div>
   </section>
  </div>
 </div>
 
-<main class="wrap" id="work">
- <nav class="tabs" id="tabs" role="tablist"></nav>
- <div class="tools" id="tools">
-  <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="업무명, 내용, 요청자, 태그 검색" aria-label="검색"></label>
-  <button class="ctl fbtn" id="fBtn" type="button">필터</button>
-  <select class="ctl opt" id="fCat" aria-label="분류"></select>
-  <div class="range opt" id="range"><input type="date" id="fFrom" aria-label="시작일"><span>~</span><input type="date" id="fTo" aria-label="종료일"><button type="button" class="x" id="fClr" aria-label="기간 지우기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <select class="ctl opt" id="fSort" aria-label="정렬"><option value="due">마감기한 빠른 순</option><option value="new">등록 최신순</option></select>
-  <div class="views opt" role="group" aria-label="보기 방식">
-   <button type="button" id="vList" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>목록</button>
-   <button type="button" id="vCal" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>달력</button>
-  </div>
-  <div class="rmsg" id="rMsg"></div>
- </div>
- <div class="bulk" id="bulk">
-  <label><input type="checkbox" id="selAll">전체 선택</label>
-  <button class="lnk red" type="button" id="delSel" disabled>선택삭제</button>
-  <button class="lnk red" type="button" id="clrAll">전체비우기</button>
-  <button class="lnk grow" type="button" id="expAll">모두 펼치기</button>
- </div>
-
- <div id="listView">
-  <div class="mseg" role="group" aria-label="목록 구분"><button type="button" id="mTodo" aria-pressed="true"></button><button type="button" id="mWait" aria-pressed="false"></button></div>
-  <div class="cols" id="cols" data-pane="todo">
-   <section class="col todo"><h2>내 할 일 <span id="cTodo"></span><small id="sortLbl"></small></h2><div class="list" id="todoList"></div></section>
-   <section class="col wait"><h2>답변 대기 <span id="cWait"></span><small>확인 기한 가까운 순</small></h2><div class="list" id="waitList"></div></section>
-  </div>
- </div>
- <div id="calView" hidden>
-  <div class="cal">
-   <div class="calh"><strong id="calT"></strong><button class="ib" type="button" id="calPrev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="btxt" type="button" id="calNow">오늘</button><button class="ib" type="button" id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
-   <div class="grid7" id="calDow"></div>
-   <div class="grid7" id="calGrid"></div>
-  </div>
-  <div class="dayl"><h3 id="dayT"></h3><div class="list" id="dayList"></div></div>
- </div>
-</main>
-
 <button class="fab" id="fab" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>업무 기록</button>
 <div id="toast" role="status"></div>
+
+<dialog id="dFold"><form method="dialog" novalidate>
+ <div class="dh"><h2 id="fdH">새 업무 폴더</h2></div>
+ <div class="db">
+  <label class="f"><span>폴더 이름</span><input id="fdName" maxlength="40" placeholder="예: 쿠팡그로스, 발주업무, 재고조정업무"></label>
+  <div class="qerr" id="fdErr"></div>
+ </div>
+ <div class="df"><button class="sec" value="x" formnovalidate>취소</button><button class="pri" value="ok" id="fdOk">만들기</button></div>
+</form></dialog>
 
 <dialog id="dEdit"><form method="dialog" id="eForm" novalidate>
  <div class="dh"><h2 id="eH">업무 상세</h2><button class="ib" value="x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -382,7 +443,10 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
    <label class="f"><span>시간 (선택)</span><input type="time" id="eTime" step="1800"></label>
   </div>
   <p class="note" id="eEarly">마감은 실제 마감보다 반나절~하루 앞당겨 적어 두면 놓칠 일이 줄어요.</p>
-  <label class="f"><span>분류</span><select id="eCat"></select></label>
+  <div class="row2">
+   <label class="f"><span>폴더</span><select id="eFolder"></select></label>
+   <label class="f"><span>분류</span><select id="eCat"></select></label>
+  </div>
   <label class="f"><span>지시 / 해야 할 일</span><textarea id="eInstr"></textarea></label>
   <label class="f"><span>수행한 내용</span><textarea id="eDone"></textarea></label>
   <label class="f"><span>메모</span><textarea id="eMemo"></textarea></label>
@@ -496,16 +560,25 @@ const I={
  play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
  stop:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
  down:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
- up:'<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>'};
-const STAT=[['대기','대기 중 업무'],['진행중','진행 중 업무'],['완료','완료 업무'],['보류','보류 업무'],['over','마감기한 지남']];
+ up:'<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
+ folder:'<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>',
+ home:'<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ run:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ ok:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+ hold:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+ alert:'<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>',
+ timer:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>'};
+const STAT=[['대기','대기 중','clock'],['진행중','진행 중','run'],['완료','완료','ok'],['보류','보류','hold'],['over','마감기한 지남','alert']];
 const TABS=[['all','전체'],['대기','대기'],['진행중','진행중'],['완료','완료'],['보류','보류'],['over','마감기한 지남'],['star','즐겨찾기']];
-const blankDoc=()=>({v:1,tasks:[],cats:['보고/문서','회의/미팅','거래처','행정','기타'],pref:{sort:'due',view:'list',early:true},run:null,del:{},mupd:0});
-const norm=d=>{const b=blankDoc();d=Object.assign(b,d||{});d.pref=Object.assign(blankDoc().pref,d.pref);d.del=d.del||{};d.tasks=(d.tasks||[]).map(t=>Object.assign({kind:'todo',who:'',dept:'',cat:'기타',due:'',time:'',status:'대기',star:false,mit:false,secs:0,instr:'',done:'',memo:'',tags:[],res:'',out:'',isMemo:false,created:'',upd:0},t,{id:String(t.id)}));return d};
+const blankDoc=()=>({v:1,tasks:[],folders:[],cats:['보고/문서','회의/미팅','거래처','행정','기타'],pref:{sort:'due',view:'list',early:true},run:null,del:{},mupd:0});
+const norm=d=>{const b=blankDoc();d=Object.assign(b,d||{});d.pref=Object.assign(blankDoc().pref,d.pref);d.del=d.del||{};d.folders=Array.isArray(d.folders)?d.folders:[];d.tasks=(d.tasks||[]).map(t=>Object.assign({folder:'',kind:'todo',who:'',dept:'',cat:'기타',due:'',time:'',status:'대기',star:false,mit:false,secs:0,instr:'',done:'',memo:'',tags:[],res:'',out:'',isMemo:false,created:'',upd:0},t,{id:String(t.id)}));return d};
 
 /* state */
 let D=norm(ls.get('worklog.doc')),pending=!!ls.get('worklog.pending');
 const n0=new Date();
-const U=Object.assign({tab:'all',cat:'all',from:'',to:'',q:'',sort:D.pref.sort,view:D.pref.view,expand:false,pane:'todo',qKind:'todo',calY:n0.getFullYear(),calM:n0.getMonth(),calSel:ymd(n0)},ls.get('worklog.ui')||{},{calY:n0.getFullYear(),calM:n0.getMonth(),calSel:ymd(n0)});
+const U=Object.assign({folder:'all',qFolder:'',tab:'all',cat:'all',from:'',to:'',q:'',sort:D.pref.sort,view:D.pref.view,expand:false,pane:'todo',qKind:'todo',calY:n0.getFullYear(),calM:n0.getMonth(),calSel:ymd(n0)},ls.get('worklog.ui')||{},{calY:n0.getFullYear(),calM:n0.getMonth(),calSel:ymd(n0)});
 let cfg=ls.get('worklog.cfg');
 let open=new Set(),sel=new Set(),flash='',editId='',doneId='',convId='',askFn=null,setTab='env';
 const el=t=>t.secs+(D.run&&D.run.id===t.id?(Date.now()-D.run.start)/1000:0);
@@ -533,11 +606,11 @@ function merge(L,R){
  const del={...R.del};for(const k in L.del)del[k]=Math.max(del[k]||0,L.del[k]);
  const m=new Map();for(const t of [...R.tasks,...L.tasks]){const c=m.get(t.id);if(!c||(t.upd||0)>(c.upd||0))m.set(t.id,t)}
  const meta=(L.mupd||0)>=(R.mupd||0)?L:R;
- return norm({v:1,tasks:[...m.values()].filter(t=>!(del[t.id]>=(t.upd||0))),cats:meta.cats,pref:meta.pref,run:meta.run,mupd:meta.mupd,del});
+ return norm({v:1,tasks:[...m.values()].filter(t=>!(del[t.id]>=(t.upd||0))),cats:meta.cats,folders:meta.folders,pref:meta.pref,run:meta.run,mupd:meta.mupd,del});
 }
 function setSync(s,msg){syncState=s;syncMsg=msg||'';const c=$('#sync');c.className='sync'+(s==='busy'||s==='load'?' busy':s==='err'?' err':s==='off'?' off':'');
  $('#syncT').textContent=s==='load'?'불러오는 중…':s==='busy'?'저장 중…':s==='err'?'동기화 안 됨':s==='off'?'이 기기에만 저장':`동기화됨 ${lastOk?hm(lastOk):''}`;
- c.title=msg||'';if($('#dSet').open)renderSync();}
+ c.title=msg||'';$('#mSync').innerHTML=`<span class="sync${c.className.slice(4)}" style="padding:0;min-height:0"><b></b></span>`;$('#mSync').title=$('#syncT').textContent;if($('#dSet').open)renderSync();}
 function cache(){ls.set('worklog.doc',D);ls.set('worklog.pending',pending)}
 function schedule(ms=1200){clearTimeout(saveT);saveT=setTimeout(save,ms)}
 async function save(){
@@ -570,9 +643,13 @@ async function connectAndLoad(){
 function commit(...ts){const now=Date.now();ts.forEach(t=>{if(t===true)D.mupd=now;else if(t)t.upd=now});pending=true;cache();render();if(cfg?.token)schedule();else setSync('off')}
 
 /* view */
+const fdById=id=>D.folders.find(f=>f.id===id);
+const inFolder=(t,f=U.folder)=>f==='all'||(f==='none'?!fdById(t.folder):t.folder===f);
+const scope=()=>D.tasks.filter(t=>inFolder(t));
+const fdName=id=>fdById(id)?.name||'폴더 없음';
 function base(){
  const{cat,from,to,q}=U,k=q.trim().toLowerCase(),bad=from&&to&&from>to;
- return D.tasks.filter(t=>(cat==='all'||t.cat===cat)&&(bad||!from||(t.due&&t.due>=from))&&(bad||!to||(t.due&&t.due<=to))&&(!k||[t.title,t.who,t.dept,t.instr,t.done,t.memo,t.res,t.out,...t.tags].join(' ').toLowerCase().includes(k)));
+ return scope().filter(t=>(cat==='all'||t.cat===cat)&&(bad||!from||(t.due&&t.due>=from))&&(bad||!to||(t.due&&t.due<=to))&&(!k||[t.title,t.who,t.dept,t.instr,t.done,t.memo,t.res,t.out,...t.tags].join(' ').toLowerCase().includes(k)));
 }
 const inTab=(t,tab)=>tab==='all'||(tab==='over'?isOver(t):tab==='star'?t.star:t.status===tab);
 const dueCmp=(a,b)=>(dueAt(a)?.getTime()??9e15)-(dueAt(b)?.getTime()??9e15);
@@ -590,11 +667,11 @@ function card(t){
   ${t.tags.length?`<div class="tags">${t.tags.map(g=>`<span>#${esc(g)}</span>`).join('')}</div>`:''}
   <div class="foot">${w?`<button class="btxt" data-a="replied">회신 받음, 완료</button><button class="btxt" data-a="move">내 할 일로 옮기기</button>`:`<button class="btxt" data-a="mit">${t.mit?'MIT 해제':'내일 MIT로 지정'}</button><button class="btxt" data-a="move">답변 대기로 옮기기</button>`}<span class="sp"></span>등록 ${esc(t.created)}</div>
  </div>`:'';
- return `<article class="card${ov?' over':''}${t.status==='완료'?' done':''}${flash===t.id?' flash':''}" data-id="${esc(t.id)}">
-  <div class="top"><input type="checkbox" data-a="sel" aria-label="선택" ${sel.has(t.id)?'checked':''}>
+ return `<article class="tk${ov?' over':''}${t.status==='완료'?' done':''}${flash===t.id?' flash':''}" data-id="${esc(t.id)}">
+  <div class="tp"><input type="checkbox" data-a="sel" aria-label="선택" ${sel.has(t.id)?'checked':''}>
    <button class="ib star${t.star?' on':''}" data-a="star" aria-label="즐겨찾기" aria-pressed="${t.star}">${I.star}</button>
    ${w?'<span class="pill p-wait">대기</span>':''}${t.isMemo?'<span class="pill p-memo">메모</span>':''}${t.mit?'<span class="pill p-mit">MIT</span>':''}${ov?'<span class="pill p-over">마감시간 초과</span>':''}
-   <span class="lab">${esc(t.cat)}</span></div>
+   ${U.folder==='all'&&fdById(t.folder)?`<span class="fdl">${esc(fdName(t.folder))}</span>`:''}<span class="lab">${esc(t.cat)}</span></div>
   <h3><button data-a="edit">${esc(t.title)}</button></h3>
   <div class="meta">${who}${due}</div>
   <div class="acts">
@@ -607,17 +684,22 @@ function card(t){
   </div>${det}</article>`;
 }
 function emptyBox(kind){
- if(!D.tasks.length)return kind==='wait'?`<div class="empty">회신을 기다리는 일은 위에서 "답변 대기"를 고르고 적어 두세요.</div>`:`<div class="empty">아직 기록한 업무가 없어요.<br>위 입력칸에 할 일 하나만 적어 보세요.</div>`;
+ if(!scope().length)return kind==='wait'?`<div class="empty">회신을 기다리는 일은 위에서 "답변 대기"를 고르고 적어 두세요.</div>`:`<div class="empty">${U.folder==='all'?'아직 기록한 업무가 없어요.':'이 폴더에 아직 업무가 없어요.'}<br>입력칸에 할 일 하나만 적어 보세요.</div>`;
  const f=U.q||U.cat!=='all'||U.from||U.to||U.tab!=='all';
  return `<div class="empty">${kind==='wait'?'조건에 맞는 답변 대기 건이 없어요.':'조건에 맞는 업무가 없어요.'}${f?'<br><button class="btxt" data-a="reset">조건 초기화</button>':''}</div>`;
 }
 
 function render(){
- ls.set('worklog.ui',{tab:U.tab,cat:U.cat,from:U.from,to:U.to,sort:U.sort,view:U.view,pane:U.pane,qKind:U.qKind});
- const all=D.tasks,cnt=k=>all.filter(t=>inTab(t,k)).length,cap=n=>n>999?'999+':n;
- $('#stats').innerHTML=STAT.map(([k,l])=>`<button class="st${k==='over'?' red':''}${U.tab===k?' on':''}" data-stat="${k}"><small>${l}</small><strong>${cap(cnt(k))}</strong></button>`).join('')+
-  `<div class="st time"><small>총 수행 시간</small><strong id="totT">${hms(all.reduce((s,t)=>s+el(t),0))}</strong><em>${D.run&&byId(D.run.id)?'측정 중: '+esc(byId(D.run.id).title):'모든 업무 누적'}</em></div>`;
- const m=all.filter(t=>t.mit);
+ ls.set('worklog.ui',{folder:U.folder,qFolder:U.qFolder,tab:U.tab,cat:U.cat,from:U.from,to:U.to,sort:U.sort,view:U.view,pane:U.pane,qKind:U.qKind});
+ if(U.folder!=='all'&&U.folder!=='none'&&!fdById(U.folder))U.folder='all';
+ renderFolders();
+ const all=scope(),cnt=k=>all.filter(t=>inTab(t,k)).length,cap=n=>n>999?'999+':n;
+ const fn=U.folder==='all'?'전체 업무':fdName(U.folder);
+ $('#ttl').textContent=fn;$('#ttlSub').textContent=`진행 중인 일 ${all.filter(t=>t.status!=='완료').length}건`;
+ const real=U.folder!=='all'&&U.folder!=='none';$('#fdRen').hidden=!real;$('#fdDel').hidden=!real;
+ $('#stats').innerHTML=STAT.map(([k,l,ic])=>{const n=cnt(k);return `<button class="st${k==='over'&&n?' red':''}${U.tab===k?' on':''}" data-stat="${k}"><span class="h"><i>${I[ic]}</i>${l}</span><strong>${cap(n)}<small>건</small></strong></button>`}).join('')+
+  `<div class="st"><span class="h"><i>${I.timer}</i>총 수행 시간</span><strong id="totT">${hms(all.reduce((s,t)=>s+el(t),0))}</strong><em>${D.run&&byId(D.run.id)?'측정 중: '+esc(byId(D.run.id).title):(U.folder==='all'?'모든 업무 누적':'이 폴더 업무 누적')}</em></div>`;
+ const m=D.tasks.filter(t=>t.mit);
  $('#mitList').innerHTML=[0,1,2].map(i=>{const t=m[i];return t?`<li><b>${i+1}</b><button data-mit="${esc(t.id)}">${esc(t.title)}</button><small>${t.due?fDate(t.due,t.time):''}</small></li>`:`<li class="empty"><b>${i+1}</b>업무를 펼쳐 "내일 MIT로 지정"</li>`}).join('');
  const b=base();
  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k==='over'?' red':''}" role="tab" data-tab="${k}" aria-selected="${U.tab===k}">${k==='star'?I.star:''}${l}<span>${cap(b.filter(t=>inTab(t,k)).length)}</span></button>`).join('');
@@ -638,10 +720,11 @@ function render(){
   $('#sortLbl').textContent=U.sort==='new'?'등록 최신순':'마감기한 빠른 순';
  }else renderCal(shown);
  const vis=cal?[]:[...todo,...wait];
+ renderQFolder();
  for(const id of [...sel])if(!byId(id))sel.delete(id);
  $('#delSel').disabled=!sel.size;$('#delSel').textContent=sel.size?`선택삭제 ${sel.size}`:'선택삭제';
  $('#selAll').checked=vis.length>0&&vis.every(t=>sel.has(t.id));
- $('#clrAll').disabled=!D.tasks.length;
+ $('#clrAll').disabled=!all.length;
  $('#expAll').textContent=U.expand?'모두 접기':'모두 펼치기';
  $('#fCat').innerHTML=`<option value="all">전체 분류</option>`+D.cats.map(c=>`<option${c===U.cat?' selected':''}>${esc(c)}</option>`).join('');
  $('#fSort').value=U.sort;
@@ -653,9 +736,22 @@ function render(){
  flash='';
 }
 
+function renderFolders(){
+ const act=t=>t.status!=='완료',ov=a=>a.some(isOver);
+ const row=(id,name,icon,list)=>{const n=list.filter(act).length;return `<button class="fd${U.folder===id?' on':''}${ov(list)?' ov':''}" type="button" data-folder="${esc(id)}" title="${esc(name)}">${icon}<span class="nm">${esc(name)}</span><span class="ct">${n}</span></button>`};
+ const none=D.tasks.filter(t=>!fdById(t.folder));
+ $('#folders').innerHTML=row('all','전체 업무',I.home,D.tasks)+D.folders.map(f=>row(f.id,f.name,I.folder,D.tasks.filter(t=>t.folder===f.id))).join('')+
+  (none.length&&D.folders.length?row('none','폴더 없음',I.folder,none):'')+`<button class="fd add" type="button" id="addFolder">${I.plus}새 폴더</button>`;
+}
+function renderQFolder(){
+ const real=U.folder!=='all'&&U.folder!=='none';
+ const v=real?U.folder:(fdById(U.qFolder)?U.qFolder:'');
+ $('#qFolder').innerHTML=`<option value="">폴더 없음</option>`+D.folders.map(f=>`<option value="${esc(f.id)}"${f.id===v?' selected':''}>${esc(f.name)}</option>`).join('');
+ $('#qFolder').value=v;
+}
 function renderCal(shown){
  const{calY:y,calM:m}=U,first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),td=ymd(new Date());
- $('#calT').textContent=`${y}년 ${m+1}월`;
+ $('#calT').textContent=`${y}년 ${m+1}월`;$('#calDow').innerHTML=[...WK].map(w=>`<div class="dow">${w}</div>`).join('');
  const by={};shown.filter(t=>t.due).forEach(t=>(by[t.due]??=[]).push(t));
  Object.values(by).forEach(a=>a.sort(dueCmp));
  let h='';for(let i=0;i<first;i++)h+='<div class="day blank"></div>';
@@ -681,6 +777,7 @@ function ask(title,text,fn,btn='삭제'){$('#aH').textContent=title;$('#aT').tex
 function openEdit(t){
  editId=t.id;const w=t.kind==='wait';
  $('#eH').textContent=w?'답변 대기 상세':'업무 상세';
+ $('#eFolder').innerHTML=`<option value="">폴더 없음</option>`+D.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');$('#eFolder').value=fdById(t.folder)?t.folder:'';
  $('#eCat').innerHTML=[...new Set([...D.cats,t.cat])].map(c=>`<option${c===t.cat?' selected':''}>${esc(c)}</option>`).join('');
  const v={eTitle:t.title,eKind:t.kind,eStatus:t.status,eWho:t.who,eDept:t.dept,eDate:t.due,eTime:t.time,eInstr:t.instr,eDone:t.done,eMemo:t.memo,eTags:t.tags.join(', '),eRes:t.res,eOut:t.out};
  for(const k in v)$('#'+k).value=v[k];$('#eMit').checked=t.mit;kindLabels();$('#dEdit').showModal();
@@ -689,6 +786,9 @@ function kindLabels(){const w=$('#eKind').value==='wait';$('#eWhoL').textContent
 
 /* events */
 document.addEventListener('click',e=>{
+ const fdb=e.target.closest('[data-folder]');if(fdb){U.folder=fdb.dataset.folder;U.tab='all';sel.clear();render();if(matchMedia('(max-width:900px)').matches)$('.ovw').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(e.target.closest('#addFolder')){openFold('');return}
+ const ac=e.target.closest('[data-act]');if(ac){({xls:openXls,rep:openRep,set:()=>openSet('env')})[ac.dataset.act]();return}
  const st=e.target.closest('[data-stat]');if(st){U.tab=U.tab===st.dataset.stat?'all':st.dataset.stat;if(U.view==='cal')U.view='list';render();$('#work').scrollIntoView({behavior:'smooth'});return}
  const tb=e.target.closest('[data-tab]');if(tb){U.tab=tb.dataset.tab;render();return}
  const mi=e.target.closest('[data-mit]');if(mi){const t=byId(mi.dataset.mit);if(t)openEdit(t);return}
@@ -716,10 +816,10 @@ $('#qForm').addEventListener('submit',e=>{
  e.preventDefault();const title=$('#qTitle').value.trim();
  if(!title){$('#qTitleL').classList.add('err');$('#qErr').textContent='할 일을 적어 주세요. 요청자와 마감일은 비워 둬도 돼요.';$('#qTitle').focus();return}
  const due=$('#qDate').value,k=U.qKind,id=uid();
- const t={id,kind:k,title,who:$('#qWho').value.trim(),dept:'',cat:'기타',due,time:due?$('#qTime').value:'',status:'대기',star:false,mit:false,secs:0,instr:'',done:'',memo:'',tags:[],res:'',out:'',isMemo:!due&&k==='todo',created:nowStr(),upd:0};
+ const fo=$('#qFolder').value;U.qFolder=fo;const t={id,folder:fo,kind:k,title,who:$('#qWho').value.trim(),dept:'',cat:'기타',due,time:due?$('#qTime').value:'',status:'대기',star:false,mit:false,secs:0,instr:'',done:'',memo:'',tags:[],res:'',out:'',isMemo:!due&&k==='todo',created:nowStr(),upd:0};
  D.tasks.push(t);
  ['qWho','qTitle','qDate','qTime'].forEach(i=>$('#'+i).value='');
- if(!inTab(t,U.tab))U.tab='all';U.pane=k;flash=id;if(U.view==='cal'&&due)U.calSel=due;
+ if(!inFolder(t))U.folder=fo||'all';if(!inTab(t,U.tab))U.tab='all';U.pane=k;flash=id;if(U.view==='cal'&&due)U.calSel=due;
  commit(t);toast(due?(k==='wait'?'답변 대기로 기록했어요':'할 일로 기록했어요 (대기)'):'메모로 기록했어요. 마감일을 정하면 할 일로 바뀌어요.');$('#qTitle').focus();
 });
 $('#qTitle').addEventListener('input',()=>{$('#qTitleL').classList.remove('err');$('#qErr').textContent=''});
@@ -749,7 +849,7 @@ $('#dEdit').addEventListener('close',()=>{
  const wantMit=$('#eMit').checked;
  if(wantMit&&!t.mit&&D.tasks.filter(x=>x.mit).length>=3){toast('MIT는 3개까지라 지정하지 않았어요',true)}else t.mit=wantMit;
  const prevS=t.status,ns=$('#eStatus').value;
- Object.assign(t,{title,kind:$('#eKind').value,who:$('#eWho').value.trim(),dept:$('#eDept').value.trim(),due:$('#eDate').value,time:$('#eDate').value?$('#eTime').value:'',cat:$('#eCat').value,instr:$('#eInstr').value,done:$('#eDone').value,memo:$('#eMemo').value,tags:$('#eTags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),res:$('#eRes').value,out:$('#eOut').value});
+ Object.assign(t,{title,folder:$('#eFolder').value,kind:$('#eKind').value,who:$('#eWho').value.trim(),dept:$('#eDept').value.trim(),due:$('#eDate').value,time:$('#eDate').value?$('#eTime').value:'',cat:$('#eCat').value,instr:$('#eInstr').value,done:$('#eDone').value,memo:$('#eMemo').value,tags:$('#eTags').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean),res:$('#eRes').value,out:$('#eOut').value});
  if(t.due)t.isMemo=false;
  if(ns==='완료'&&prevS!=='완료'){setStatus(t,'완료')}else{t.status=ns;commit(t);toast('저장했어요')}
 });
@@ -761,31 +861,31 @@ $('#dAsk').addEventListener('close',()=>{if($('#dAsk').returnValue==='ok'&&askFn
 
 /* export */
 function download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-const COLS=[['분류',t=>t.cat],['구분',t=>t.kind==='wait'?'답변 대기':'내 할 일'],['할 일',t=>t.title],['요청자/회신 대상',t=>t.who],['요청 부서',t=>t.dept],['마감일시',t=>t.due?`${t.due} ${t.time}`.trim():''],['상태',t=>isOver(t)?t.status+' (마감 지남)':t.status],['수행 시간',t=>hms(el(t))],['지시 내용',t=>t.instr],['수행한 내용',t=>t.done],['메모',t=>t.memo],['태그',t=>t.tags.join(', ')],['처리 결과',t=>t.res],['산출물',t=>t.out],['등록 일시',t=>t.created]];
+const COLS=[['폴더',t=>fdName(t.folder)],['분류',t=>t.cat],['구분',t=>t.kind==='wait'?'답변 대기':'내 할 일'],['할 일',t=>t.title],['요청자/회신 대상',t=>t.who],['요청 부서',t=>t.dept],['마감일시',t=>t.due?`${t.due} ${t.time}`.trim():''],['상태',t=>isOver(t)?t.status+' (마감 지남)':t.status],['수행 시간',t=>hms(el(t))],['지시 내용',t=>t.instr],['수행한 내용',t=>t.done],['메모',t=>t.memo],['태그',t=>t.tags.join(', ')],['처리 결과',t=>t.res],['산출물',t=>t.out],['등록 일시',t=>t.created]];
 let xGo=null;
 function showExp(h,html,btn,fn){$('#xH').textContent=h;$('#xB').innerHTML=html;$('#xGo').textContent=btn;xGo=fn;$('#dExp').showModal()}
 $('#xGo').onclick=()=>xGo&&xGo();
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
-$('#xlsBtn').onclick=()=>{
+function openXls(){
  const rows=srt(base().filter(t=>inTab(t,U.tab)));
- showExp('엑셀 저장',`<p class="note">지금 보고 있는 조건(탭·분류·기간·검색)에 맞는 ${rows.length}건을 엑셀 파일로 저장해요.</p><div class="tbl"><table><thead><tr>${COLS.slice(0,8).map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,50).map(t=>`<tr>${COLS.slice(0,8).map(c=>`<td>${esc(c[1](t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'엑셀 파일 저장',async()=>{
+ showExp('엑셀 저장',`<p class="note">지금 보고 있는 조건(탭·분류·기간·검색)에 맞는 ${rows.length}건을 엑셀 파일로 저장해요.</p><div class="tbl"><table><thead><tr>${COLS.slice(0,9).map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,50).map(t=>`<tr>${COLS.slice(0,9).map(c=>`<td>${esc(c[1](t))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'엑셀 파일 저장',async()=>{
   const data=[COLS.map(c=>c[0]),...rows.map(t=>COLS.map(c=>c[1](t)))],name=`WorkLog_${ymd(new Date())}`;
-  try{await loadXLSX();const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=COLS.map((c,i)=>({wch:[10,9,30,14,10,17,14,10,30,30,24,16,30,20,17][i]}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'업무 목록');XLSX.writeFile(wb,name+'.xlsx')}
+  try{await loadXLSX();const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=COLS.map((c,i)=>({wch:[14,10,9,30,14,10,17,14,10,30,30,24,16,30,20,17][i]}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'업무 목록');XLSX.writeFile(wb,name+'.xlsx')}
   catch{const csv='\ufeff'+data.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');download(name+'.csv',new Blob([csv],{type:'text/csv'}))}
   toast('엑셀 파일을 저장했어요');
  });
-};
-function repHtml(f,t){
- const r=D.tasks.filter(x=>x.due&&x.due>=f&&x.due<=t),g=s=>r.filter(x=>x.status===s);
- const sec=(h,a)=>`<div><h4>${h} ${a.length}건</h4>${a.length?`<ul>${a.map(x=>`<li>${esc(x.title)}${x.who?' · '+esc(x.who):''} (${fDate(x.due,x.time)})${x.res?' → '+esc(x.res):''}</li>`).join('')}</ul>`:'<span class="lab">없음</span>'}</div>`;
- return `<div class="rep"><h3>업무 보고서 ${fDate(f)} ~ ${fDate(t)}</h3><div class="lab">마감일 기준 ${r.length}건 · 수행 시간 합계 ${hms(r.reduce((s,x)=>s+el(x),0))}</div>${sec('완료',g('완료'))}${sec('진행 중',g('진행중'))}${sec('마감기한 지남',r.filter(isOver))}${sec('대기',g('대기').filter(x=>!isOver(x)))}${sec('보류',g('보류'))}</div>`;
 }
-$('#repBtn').onclick=()=>{
+function repHtml(f,t){
+ const r=scope().filter(x=>x.due&&x.due>=f&&x.due<=t),g=s=>r.filter(x=>x.status===s);
+ const sec=(h,a)=>`<div><h4>${h} ${a.length}건</h4>${a.length?`<ul>${a.map(x=>`<li>${esc(x.title)}${x.who?' · '+esc(x.who):''} (${fDate(x.due,x.time)})${x.res?' → '+esc(x.res):''}</li>`).join('')}</ul>`:'<span class="lab">없음</span>'}</div>`;
+ return `<div class="rep"><h3>${U.folder==='all'?'':esc(fdName(U.folder))+' '}업무 보고서 ${fDate(f)} ~ ${fDate(t)}</h3><div class="lab">마감일 기준 ${r.length}건 · 수행 시간 합계 ${hms(r.reduce((s,x)=>s+el(x),0))}</div>${sec('완료',g('완료'))}${sec('진행 중',g('진행중'))}${sec('마감기한 지남',r.filter(isOver))}${sec('대기',g('대기').filter(x=>!isOver(x)))}${sec('보류',g('보류'))}</div>`;
+}
+function openRep(){
  const f=addD(-6),t=addD(7);
  showExp('보고서 출력',`<div class="row2"><label class="f"><span>시작일</span><input type="date" id="rF" value="${f}"></label><label class="f"><span>종료일</span><input type="date" id="rT" value="${t}"></label></div><div id="rBody">${repHtml(f,t)}</div><p class="note">인쇄 창에서 "PDF로 저장"을 고르면 PDF 파일로 남길 수 있어요.</p>`,'인쇄 / PDF 저장',()=>{const a=$('#rF').value,b=$('#rT').value;if(!a||!b||a>b){toast('기간을 다시 골라 주세요',true);return}$('#printArea').innerHTML=repHtml(a,b);$('#dExp').close();setTimeout(()=>window.print(),100)});
  const up=()=>{const a=$('#rF').value,b=$('#rT').value;$('#rBody').innerHTML=(!a||!b||a>b)?'<p class="note" style="color:var(--red)">시작일이 종료일보다 늦어요. 기간을 다시 골라 주세요.</p>':repHtml(a,b)};
  $('#rF').onchange=up;$('#rT').onchange=up;
-};
+}
 
 /* settings */
 function renderSync(){
@@ -800,8 +900,7 @@ function renderSet(){
  $('#pSort').value=D.pref.sort;$('#pView').value=D.pref.view;$('#pEarly').checked=D.pref.early;renderSync();
 }
 const openSet=tab=>{setTab=tab;renderSet();if(!$('#dSet').open)$('#dSet').showModal()};
-$('#setBtn').onclick=()=>openSet('env');
-$('#sync').onclick=()=>openSet('sync');
+$('#sync').onclick=()=>openSet('sync');$('#mSync').onclick=()=>openSet('sync');
 $('#dSet').addEventListener('click',e=>{const s=e.target.closest('[data-st]');if(s){setTab=s.dataset.st;renderSet()}const r=e.target.closest('[data-rmcat]');if(r){D.cats.splice(+r.dataset.rmcat,1);commit(true);renderSet()}});
 $('#catAdd').onclick=()=>{const v=$('#catNew').value.trim();if(!v)return;if(D.cats.includes(v)){toast('이미 있는 분류예요',true);return}D.cats.push(v);$('#catNew').value='';commit(true);renderSet()};
 $('#pSort').onchange=e=>{D.pref.sort=U.sort=e.target.value;commit(true)};
@@ -835,6 +934,16 @@ $('#kForm').addEventListener('submit',async e=>{
 });
 $('#kLocal').onclick=()=>{cfg={local:true};ls.set('worklog.cfg',cfg);$('#dConn').close();setSync('off')};
 
+/* folders */
+let foldEdit='';
+function openFold(id){foldEdit=id;const f=fdById(id);$('#fdH').textContent=f?'폴더 이름 바꾸기':'새 업무 폴더';$('#fdOk').textContent=f?'바꾸기':'만들기';$('#fdName').value=f?f.name:'';$('#fdErr').textContent='';$('#dFold').showModal();setTimeout(()=>$('#fdName').focus(),50)}
+$('#fdOk').onclick=e=>{const v=$('#fdName').value.trim();if(!v){e.preventDefault();$('#fdErr').textContent='폴더 이름을 적어 주세요.';return}if(D.folders.some(f=>f.name===v&&f.id!==foldEdit)){e.preventDefault();$('#fdErr').textContent='같은 이름의 폴더가 이미 있어요.'}};
+$('#dFold').addEventListener('close',()=>{if($('#dFold').returnValue!=='ok')return;const v=$('#fdName').value.trim();if(!v)return;
+ const f=fdById(foldEdit);if(f){f.name=v;commit(true);toast('폴더 이름을 바꿨어요')}else{const id='f'+uid();D.folders.push({id,name:v});U.folder=id;U.tab='all';commit(true);toast(`"${v}" 폴더를 만들었어요`)}});
+$('#fdRen').onclick=()=>openFold(U.folder);
+$('#fdDel').onclick=()=>{const f=fdById(U.folder);if(!f)return;const n=D.tasks.filter(t=>t.folder===f.id);
+ ask(`"${f.name}" 폴더를 삭제할까요?`,n.length?`폴더 안의 업무 ${n.length}건은 지워지지 않고 "폴더 없음"으로 옮겨져요.`:'빈 폴더라 바로 지워져요.',()=>{n.forEach(t=>{t.folder='';t.upd=Date.now()});D.folders=D.folders.filter(x=>x!==f);U.folder='all';commit(true);toast('폴더를 삭제했어요')});};
+
 /* fab */
 const fab=$('#fab');
 const io=new IntersectionObserver(([en])=>fab.classList.toggle('show',!en.isIntersecting));
@@ -855,7 +964,7 @@ addEventListener('pagehide',()=>{
 });
 
 /* boot */
-{const n=new Date();$('#today').textContent=`${n.getMonth()+1}월 ${n.getDate()}일 (${WK[n.getDay()]})`;
+{
  const tm=new Date();tm.setDate(tm.getDate()+1);$('#mitDate').textContent=`${tm.getMonth()+1}.${tm.getDate()}(${WK[tm.getDay()]})`;
  $('#fFrom').value=U.from;$('#fTo').value=U.to;}
 render();
