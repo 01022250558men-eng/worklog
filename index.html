@@ -448,6 +448,7 @@ dialog form,dialog .in{display:flex;flex-direction:column;max-height:calc(100dvh
  <div class="db" id="sSync" hidden>
   <div id="syncRows"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="button" id="syncNow">지금 동기화</button><button class="sec" type="button" id="syncEdit">연결 바꾸기</button><button class="dl" type="button" id="syncOff" style="margin:0">이 기기 연결 해제</button></div>
+  <div id="moveBox" class="note" style="display:grid;gap:10px"><b style="color:var(--ink)">폰·다른 PC 연결하기</b><span>폰 카메라로 아래 QR을 찍으면 토큰 글자가 나와요. 그 글자를 복사해서 폰의 연결 창 "접근 토큰" 칸에 붙여 넣으세요.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" type="button" id="qrShow">QR 보기</button><button class="sec" type="button" id="tokCopy">토큰 복사</button></div><div id="qrBox" hidden style="background:#fff;padding:12px;border-radius:9px;justify-self:start"></div></div>
   <p class="note">토큰은 이 기기 브라우저에만 저장돼요. 다른 기기에서는 같은 토큰을 한 번 넣어 주면 같은 업무가 보여요.</p>
  </div>
 </div></dialog>
@@ -789,7 +790,7 @@ $('#repBtn').onclick=()=>{
 function renderSync(){
  const rows=cfg?.token?[['저장소',`${cfg.owner}/${cfg.repo}`],['저장 파일',FILE],['상태',syncState==='err'?syncMsg||'동기화 안 됨':syncState==='busy'?'저장 중':syncState==='load'?'불러오는 중':'정상'],['마지막 동기화',lastOk?nowStr().slice(0,11)+hm(lastOk):'아직 없음'],['다른 기기 변경 반영','20초마다, 그리고 이 창으로 돌아올 때']]:[['저장소','연결 안 됨'],['상태','이 기기 브라우저에만 저장 중']];
  $('#syncRows').innerHTML=rows.map(([a,b])=>`<div class="srow"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
- $('#syncNow').hidden=!cfg?.token;$('#syncOff').hidden=!cfg?.token;$('#syncEdit').textContent=cfg?.token?'연결 바꾸기':'GitHub 연결하기';
+ $('#syncNow').hidden=!cfg?.token;$('#moveBox').hidden=!cfg?.token;if(!cfg?.token){$('#qrBox').hidden=true;$('#qrBox').innerHTML=''}$('#syncOff').hidden=!cfg?.token;$('#syncEdit').textContent=cfg?.token?'연결 바꾸기':'GitHub 연결하기';
 }
 function renderSet(){
  $$('[data-st]').forEach(b=>b.setAttribute('aria-selected',b.dataset.st===setTab));
@@ -810,6 +811,11 @@ $('#bakFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
  try{const d=norm(JSON.parse(await f.text()));if(!Array.isArray(d.tasks))throw 0;
   ask('백업으로 복원할까요?',`지금 업무 ${D.tasks.length}건이 백업의 ${d.tasks.length}건으로 바뀝니다.`,()=>{const now=Date.now(),keep=new Set(d.tasks.map(t=>t.id));D.tasks.forEach(t=>{if(!keep.has(t.id))D.del[t.id]=now});d.tasks.forEach(t=>{t.upd=now;delete D.del[t.id]});D.tasks=d.tasks;D.cats=d.cats;D.pref=d.pref;D.run=null;commit(true);toast('복원했어요')},'복원');
  }catch{toast('WorkLog 백업 파일이 아니에요',true)}};
+$('#qrShow').onclick=()=>{const b=$('#qrBox');if(!b.hidden){b.hidden=true;b.innerHTML='';$('#qrShow').textContent='QR 보기';return}
+ const go=()=>{b.innerHTML='';new QRCode(b,{text:cfg.token,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});b.hidden=false;$('#qrShow').textContent='QR 숨기기'};
+ if(window.QRCode)go();else{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=go;sc.onerror=()=>toast('QR을 불러오지 못했어요. 토큰 복사를 써 주세요.',true);document.head.append(sc)}};
+$('#dSet').addEventListener('close',()=>{$('#qrBox').hidden=true;$('#qrBox').innerHTML='';$('#qrShow').textContent='QR 보기'});
+$('#tokCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cfg.token);toast('토큰을 복사했어요. 폰으로 보낸 뒤 그 메시지는 지워 주세요.')}catch{toast('복사하지 못했어요. QR 보기를 써 주세요.',true)}};
 $('#syncNow').onclick=()=>{pending?schedule(0):(etag=null,poll())};
 $('#syncEdit').onclick=()=>{$('#dSet').close();openConn()};
 $('#syncOff').onclick=()=>ask('이 기기 연결을 해제할까요?','이 기기에 저장된 토큰을 지웁니다. GitHub에 저장된 업무는 그대로 남아요.',()=>{cfg={local:true};ls.set('worklog.cfg',cfg);sha=etag=null;setSync('off');$('#dSet').close()},'해제');
