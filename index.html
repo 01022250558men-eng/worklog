@@ -571,7 +571,7 @@ $('#kForm').addEventListener('submit',async e=>{
  const prev=cfg;cfg=next;$('#kOk').disabled=true;$('#kOk').textContent='확인 중…';$('#kErr').textContent='';$('#kMake').hidden=true;
  try{const r=await gh(RP());if(!r.ok)throw r;const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('토큰에 쓰기 권한이 없어요. Contents 권한을 "Read and write"로 해 주세요.');if(!j.private)throw new Error('이 저장소는 공개 저장소예요. 업무 내용이 누구에게나 보이니 비공개 저장소를 적어 주세요.');
   ls.set('worklog.cfg',cfg);sha=etag=null;fails=0;clearTimeout(saveT);$('#dConn').close();pending=pending||D.tasks.length>0;await connectAndLoad();toast('GitHub에 연결했어요');
- }catch(err){let m;try{m=err instanceof Response?await(err.status===404?diagnose():why(err)):err.name==='TypeError'||err.name==='TimeoutError'?'인터넷 연결을 확인해 주세요.':err.message}catch{m='인터넷 연결을 확인해 주세요.'}cfg=prev;$('#kErr').textContent=m;$('#kErr').scrollIntoView({block:'nearest'})}
+ }catch(err){let m;try{m=err instanceof Response?await(err.status===404?diagnose():why(err)):err.name==='TypeError'||err.name==='TimeoutError'?'인터넷 연결을 확인해 주세요.':err.message}catch{m='인터넷 연결을 확인해 주세요.'}cfg=prev;$('#kErr').textContent=m;const d=$('#dConn .db');d.scrollTop=d.scrollHeight}
  $('#kOk').disabled=false;$('#kOk').textContent='연결';
 });
 $('#kLocal').onclick=()=>{if(cfg?.token){$('#dConn').close();return}cfg={local:true};ls.set('worklog.cfg',cfg);$('#dConn').close();setSync('off')};
