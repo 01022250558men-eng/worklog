@@ -263,7 +263,7 @@ fieldset.f>legend{margin-bottom:6px}
  <div class="dh"><h2 id="kH">GitHub 저장소 연결</h2></div>
  <div class="db">
   <p style="margin:0">업무를 내 비공개 저장소에 저장해요. PC와 폰에서 같은 내용을 볼 수 있어요.</p>
-  <label class="f"><span>접근 토큰</span><input class="in" id="kToken" type="password" autocomplete="off" spellcheck="false"><span>저장소는 worklog-data 하나만, 권한은 Contents 읽기·쓰기만 주면 돼요. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">토큰 만들기</a></span></label>
+  <label class="f"><span>접근 토큰</span><input class="in" id="kToken" type="password" autocomplete="off" spellcheck="false"><span>다른 기기에서 이미 쓰고 있으면 그 기기의 설정에서 "폰·다른 PC 연결" QR을 찍어 나온 글자를 넣으세요.</span><span>처음이면 <a href="https://github.com/settings/tokens/new?scopes=repo&amp;description=WorkLog" target="_blank" rel="noopener">토큰 만들기</a>를 열어 Expiration을 No expiration으로 바꾸고 만드세요. 내 모든 저장소에 쓸 수 있는 토큰이라 이 칸에만 넣어야 해요.</span></label>
   <div class="pair">
    <label class="f"><span>GitHub 아이디</span><input class="in" id="kOwner" autocomplete="username" spellcheck="false"></label>
    <label class="f"><span>데이터 저장소</span><input class="in" id="kRepo" spellcheck="false"></label>
@@ -304,17 +304,18 @@ const byId=id=>D.tasks.find(t=>t.id===id);
 
 /* GitHub sync */
 const API='https://api.github.com';
-let sha=null,etag=null,saving=false,dirty=false,saveT=0,lastOk=0,syncState='',syncMsg='';
+let sha=null,etag=null,saving=false,polling=false,saveT=0,lastOk=0,syncState='',syncMsg='',rev=0,saves=0,fails=0;
 const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=32768)r+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(r)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const RP=()=>`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
 const FILE='worklog.json';
-function gh(path,o={}){return fetch(API+path,{...o,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.token,'X-GitHub-Api-Version':'2022-11-28',...(o.body?{'Content-Type':'application/json'}:{}),...(o.headers||{})}})}
-async function why(r){if(!(r instanceof Response))return '네트워크에 연결할 수 없어요.';if(r.status===401)return '토큰이 맞지 않거나 만료됐어요. 연결을 다시 해 주세요.';if(r.status===403)return '토큰에 이 저장소 쓰기 권한이 없거나, 요청이 너무 많아요.';if(r.status===404)return '저장소를 찾을 수 없어요. 아이디·저장소 이름과 토큰의 저장소 권한을 확인해 주세요.';let m='';try{m=(await r.json()).message}catch{}return `GitHub 오류 (${r.status}) ${m||''}`}
+function gh(path,o={}){return fetch(API+path,{signal:AbortSignal.timeout(15000),...o,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.token,'X-GitHub-Api-Version':'2022-11-28',...(o.body?{'Content-Type':'application/json'}:{}),...(o.headers||{})}})}
+async function why(r){if(!(r instanceof Response))return '네트워크에 연결할 수 없어요.';if(r.status===401)return '토큰이 맞지 않거나 만료됐어요. 연결을 다시 해 주세요.';if(r.status===403)return '토큰에 이 저장소 쓰기 권한이 없거나, 요청이 너무 많아요.';if(r.status===404)return '이 토큰으로는 데이터 저장소를 볼 수 없어요. 위의 "토큰 만들기"로 새로 만들어 넣고, 아이디와 저장소 이름도 확인해 주세요.';let m='';try{m=(await r.json()).message}catch{}return `GitHub 오류 (${r.status}) ${m||''}`}
 async function pull(useTag){
  const r=await gh(`${RP()}/contents/${FILE}`,{headers:useTag&&etag?{'If-None-Match':etag}:{}});
  if(r.status===304)return null;
- if(r.status===404)return {doc:null,sha:null};
+ if(r.status===404){ /* 파일이 아직 없는 것과, 토큰이 저장소를 못 보는 것을 구분한다 */
+  const q=await gh(RP());if(!q.ok)throw q;return {doc:null,sha:null}}
  if(!r.ok)throw r;
  etag=r.headers.get('ETag');const j=await r.json();let c=j.content;
  if(!c&&j.size){const b=await gh(`${RP()}/git/blobs/${j.sha}`);if(!b.ok)throw b;c=(await b.json()).content}
@@ -326,38 +327,50 @@ function merge(L,R){
  const meta=(L.mupd||0)>=(R.mupd||0)?L:R;
  return norm({v:1,tasks:[...m.values()].filter(t=>!(del[t.id]>=(t.upd||0))),cats:meta.cats,folders:meta.folders,pref:meta.pref,run:meta.run,mupd:meta.mupd,del});
 }
-function setSync(s,msg){syncState=s;syncMsg=msg||'';const c=$('#sync');c.className='sync'+(s==='err'?' err':'');c.title=syncMsg;
- c.textContent=s==='load'?'불러오는 중':s==='busy'?'저장 중':s==='err'?'동기화 안 됨':s==='off'?'이 기기에만 저장':'저장됨';if($('#dSet').open)renderSync()}
+const SYNC={load:'불러오는 중',busy:'저장 중',retry:'연결 중',err:'동기화 안 됨',auth:'다시 연결 필요',off:'연결하기',ok:'저장됨'};
+function setSync(s,msg){syncState=s;syncMsg=msg||'';const c=$('#sync');c.className='sync'+(s==='err'||s==='auth'?' err':'');c.title=syncMsg;c.textContent=SYNC[s];if($('#dSet').open)renderSync()}
 function cache(){ls.set('worklog.doc',D);ls.set('worklog.pending',pending)}
-function schedule(ms=1200){clearTimeout(saveT);saveT=setTimeout(save,ms)}
+function schedule(ms=1200){clearTimeout(saveT);saveT=setTimeout(syncNow,ms)}
+function syncNow(){clearTimeout(saveT);saveT=0;if(cfg?.token)return pending?save():poll()}
+/* 실패하면 스스로 다시 시도한다. 잠깐 끊긴 것은 "연결 중", 계속되면 "동기화 안 됨" */
+async function failed(e){
+ const net=!(e instanceof Response),auth=!net&&[401,403,404].includes(e.status),msg=net?'인터넷이 끊겨 다시 연결하고 있어요. 적은 내용은 이 기기에 남아 있어요.':await why(e);
+ fails++;setSync(auth?'auth':fails<4?'retry':'err',msg);schedule(auth?60000:Math.min(2000*2**(fails-1),30000));
+}
+function synced(){fails=0;lastOk=Date.now();setSync('ok')}
+/* 받은 내용은 늘 업무별로 합친다. 이 기기에만 있는 더 새로운 내용이 있으면 이어서 저장한다 */
+function take(rem){
+ sha=rem.sha;if(!rem.doc){pending=true;cache();return}
+ D=merge(D,rem.doc);const m=new Map(rem.doc.tasks.map(t=>[t.id,t.upd||0]));
+ if((D.mupd||0)>(rem.doc.mupd||0)||D.tasks.some(t=>!((m.get(t.id)??-1)>=(t.upd||0))))pending=true;
+ cache();render();
+}
 async function save(){
- if(!cfg?.token){return}
- if(saving){dirty=true;return}
- saving=true;dirty=false;setSync('busy');
+ if(!cfg?.token||saving)return;
+ saving=true;saves++;const r0=rev;if(!fails)setSync('busy');
  try{
-  const body={message:`WorkLog ${nowStr()}`,content:b64e(JSON.stringify(D))};if(sha)body.sha=sha;
-  const r=await gh(`${RP()}/contents/${FILE}`,{method:'PUT',body:JSON.stringify(body)});
-  if(r.status===409||r.status===422){const rem=await pull(false);if(rem.doc)D=merge(D,rem.doc);sha=rem.sha;dirty=true;render()}
-  else if(!r.ok)throw r;
-  else{sha=(await r.json()).content.sha;etag=null;lastOk=Date.now();if(!dirty){pending=false;cache()}setSync('ok')}
- }catch(e){dirty=false;pending=true;cache();setSync('err',e instanceof Error?e.message:await why(e));saving=false;schedule(20000);return}
- saving=false;if(dirty)schedule(300);
+  const body={message:`WorkLog ${nowStr()}`,content:b64e(JSON.stringify(D))};if(sha)body.sha=sha;const b=JSON.stringify(body);
+  const r=await gh(`${RP()}/contents/${FILE}`,{method:'PUT',body:b,keepalive:document.hidden&&b.length<60000});
+  if(r.status===409||r.status===422){take(await pull(false));pending=true;saving=false;schedule(300);return}
+  if(!r.ok)throw r;
+  sha=(await r.json()).content.sha;etag=null;saving=false;if(rev===r0)pending=false;cache();synced();if(pending)schedule(300);
+ }catch(e){saving=false;await failed(e)}
 }
 async function poll(){
- if(!cfg?.token||saving||pending||document.hidden)return;
- try{const rem=await pull(true);if(rem){if(rem.doc&&rem.sha!==sha){D=rem.doc;cache();render()}sha=rem.sha}lastOk=Date.now();setSync('ok')}
- catch(e){setSync('err',e instanceof Error?e.message:await why(e))}
+ if(!cfg?.token||saving||polling||pending||document.hidden)return;
+ polling=true;const n=saves;
+ try{const rem=await pull(true);if(n!==saves||saving){etag=null;return} /* 그사이 저장했으면 받은 것은 옛 내용 */
+  if(rem&&(rem.sha!==sha||!rem.doc))take(rem);synced();if(pending)schedule(300);
+ }catch(e){await failed(e)}finally{polling=false}
 }
 async function connectAndLoad(){
  if(!cfg?.token){setSync('off');return}
- setSync('load');
- try{const rem=await pull(false);sha=rem.sha;
-  if(rem.doc){D=pending?merge(D,rem.doc):rem.doc}
-  lastOk=Date.now();cache();render();
-  if(pending||!rem.doc){pending=true;schedule(100)}else setSync('ok');
- }catch(e){setSync('err',e instanceof Error?e.message:await why(e))}
+ navigator.storage?.persist?.().catch(()=>{}); /* 브라우저가 저장 공간을 정리할 때 토큰을 지우지 않게 요청 */
+ setSync('load');polling=true;
+ try{take(await pull(false));synced();if(pending)schedule(100)}catch(e){await failed(e)}finally{polling=false}
 }
-function commit(...ts){const now=Date.now();ts.forEach(t=>{if(t===true)D.mupd=now;else if(t)t.upd=now});pending=true;cache();render();if(cfg?.token)schedule();else setSync('off')}
+function commit(...ts){const now=Date.now();rev++;ts.forEach(t=>{if(t===true)D.mupd=now;else if(t)t.upd=now});pending=true;cache();render();if(cfg?.token)schedule();else setSync('off')}
+
 /* view */
 const fdById=id=>D.folders.find(f=>f.id===id);
 const inFolder=t=>U.folder==='all'||(U.folder==='none'?!fdById(t.folder):t.folder===U.folder);
@@ -507,10 +520,10 @@ $('#fList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=
 
 /* settings */
 function renderSync(){const on=!!cfg?.token;
- $('#syncRows').textContent=on?(syncState==='err'?syncMsg||'동기화가 안 되고 있어요.':`${cfg.owner}/${cfg.repo}에 저장하고 있어요.${lastOk?` 마지막 동기화 ${hm(lastOk)}`:''}`):'이 기기에만 저장하고 있어요. GitHub에 연결하면 PC와 폰에서 같이 볼 수 있어요.';
+ $('#syncRows').textContent=on?(syncMsg&&syncState!=='ok'?syncMsg||'동기화가 안 되고 있어요.':`${cfg.owner}/${cfg.repo}에 저장하고 있어요.${lastOk?` 마지막 동기화 ${hm(lastOk)}`:''}`):'이 기기에만 저장하고 있어요. GitHub에 연결하면 PC와 폰에서 같이 볼 수 있어요.';
  for(const s of ['#syncNow','#qrShow','#tokCopy','#syncOff'])$(s).hidden=!on;$('#syncEdit').textContent=on?'연결 바꾸기':'GitHub 연결하기'}
 const openSet=()=>{renderSync();$('#dSet').showModal()};
-$('#setBtn').onclick=openSet;$('#sync').onclick=openSet;
+$('#setBtn').onclick=openSet;$('#sync').onclick=()=>!cfg?.token||syncState==='auth'?openConn():openSet();
 function download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const COLS=[['폴더',t=>fdById(t.folder)?.name||'폴더 없음',14],['구분',t=>t.kind==='wait'?'답변 대기':'내 할 일',9],['할 일',t=>t.title,30],['요청자/답변 줄 사람',t=>t.who,16],['요청 부서',t=>t.dept,10],['마감일시',t=>t.due?`${t.due} ${t.time}`.trim():'',17],['상태',t=>isOver(t)?t.status+' (마감 지남)':t.status,14],['메모',t=>t.memo,30],['분류',t=>t.cat,10],['수행 시간',t=>hms(t.secs),10],['지시 내용',t=>t.instr,30],['수행한 내용',t=>t.done,30],['태그',t=>t.tags.join(', '),16],['처리 결과',t=>t.res,30],['산출물',t=>t.out,20],['등록 일시',t=>t.created,17]];
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
@@ -531,29 +544,30 @@ $('#qrShow').onclick=async()=>{const b=$('#qrBox');if(!b.hidden){hideQr();return
  b.style.lineHeight=1.5;b.hidden=false;$('#qrShow span').textContent='QR 숨기기'};
 $('#dSet').addEventListener('close',hideQr);
 $('#tokCopy').onclick=async()=>{const b=$('#tokCopy');try{await navigator.clipboard.writeText(cfg.token);b.textContent='복사했어요'}catch{b.textContent='복사하지 못했어요. QR 보기를 써 주세요.'}setTimeout(()=>b.textContent='연결 토큰 복사',3000)};
-$('#syncNow').onclick=()=>{pending?schedule(0):(etag=null,poll())};
+$('#syncNow').onclick=()=>{etag=null;syncNow()};
 $('#syncEdit').onclick=()=>{$('#dSet').close();openConn()};
-$('#syncOff').onclick=()=>{$('#dSet').close();ask('이 기기 연결을 해제할까요?','이 기기에 저장된 토큰을 지워요. GitHub에 저장된 업무는 그대로 남아요.',()=>{cfg={local:true};ls.set('worklog.cfg',cfg);sha=etag=null;setSync('off')},'해제')};
+$('#syncOff').onclick=()=>{$('#dSet').close();ask('이 기기 연결을 해제할까요?','이 기기에 저장된 토큰을 지워요. GitHub에 저장된 업무는 그대로 남아요.',()=>{cfg={local:true};ls.set('worklog.cfg',cfg);sha=etag=null;fails=0;clearTimeout(saveT);setSync('off')},'해제')};
 
 /* connect */
-function openConn(){$('#kOwner').value=cfg?.owner||'01022250558men-eng';$('#kRepo').value=cfg?.repo||'worklog-data';$('#kToken').value='';$('#kErr').textContent='';$('#dConn').showModal();$('#kToken').focus()}
+function openConn(){$('#kOwner').value=cfg?.owner||'01022250558men-eng';$('#kRepo').value=cfg?.repo||'worklog-data';$('#kToken').value='';$('#kErr').textContent=syncState==='auth'?syncMsg:'';$('#kLocal').textContent=cfg?.token?'취소':'이 기기에서만 쓰기';$('#dConn').showModal();$('#kToken').focus()}
 $('#kForm').addEventListener('submit',async e=>{
  e.preventDefault();const next={owner:$('#kOwner').value.trim(),repo:$('#kRepo').value.trim(),token:$('#kToken').value.trim()};
  if(!next.owner||!next.repo||!next.token){$('#kErr').textContent='아이디, 저장소 이름, 토큰을 모두 적어 주세요.';return}
  const prev=cfg;cfg=next;$('#kOk').disabled=true;$('#kOk').textContent='확인 중…';$('#kErr').textContent='';
  try{const r=await gh(RP());if(!r.ok)throw r;const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('토큰에 쓰기 권한이 없어요. Contents 권한을 "Read and write"로 해 주세요.');if(!j.private)throw new Error('이 저장소는 공개 저장소예요. 업무 내용이 누구에게나 보이니 비공개 저장소를 적어 주세요.');
-  ls.set('worklog.cfg',cfg);sha=etag=null;$('#dConn').close();pending=pending||D.tasks.length>0;await connectAndLoad();toast('GitHub에 연결했어요');
+  ls.set('worklog.cfg',cfg);sha=etag=null;fails=0;clearTimeout(saveT);$('#dConn').close();pending=pending||D.tasks.length>0;await connectAndLoad();toast('GitHub에 연결했어요');
  }catch(err){cfg=prev;$('#kErr').textContent=err instanceof Error?err.message:await why(err)}
  $('#kOk').disabled=false;$('#kOk').textContent='연결';
 });
-$('#kLocal').onclick=()=>{cfg={local:true};ls.set('worklog.cfg',cfg);$('#dConn').close();setSync('off')};
+$('#kLocal').onclick=()=>{if(cfg?.token){$('#dConn').close();return}cfg={local:true};ls.set('worklog.cfg',cfg);$('#dConn').close();setSync('off')};
 
 /* lifecycle */
-setInterval(()=>{render();poll()},20000);
+setInterval(()=>{render();if(!saveT)syncNow()},20000);
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){etag=null;render();poll()}
- else if(pending&&cfg?.token){clearTimeout(saveT);save()} /* 적자마자 앱을 닫아도 바로 저장 */
+ if(!document.hidden){fails=0;etag=null;render();syncNow()}
+ else if(pending)syncNow(); /* 적자마자 앱을 닫아도 바로 저장 */
 });
+addEventListener('online',()=>{fails=0;syncNow()});
 
 /* boot */
 render();
