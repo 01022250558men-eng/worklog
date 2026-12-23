@@ -44,7 +44,7 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 
 /* 할 일 / 답변 대기 / 완료 */
 .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 16px}
-.tab{flex:1;border:0;background:none;height:48px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab{flex:1 0 auto;border:0;background:none;height:48px;padding:0 4px;font-size:15.5px;white-space:nowrap;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
 .tab span{font-variant-numeric:tabular-nums;margin-left:3px}
 
@@ -71,6 +71,25 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
 .more{display:block;margin:16px auto;height:48px;padding:0 24px;border:1px solid var(--line);border-radius:12px;background:none;font-weight:600}
 
+/* 달력 */
+.calh{display:flex;align-items:center;padding:6px 6px 2px 16px}
+.calh strong{font-size:19px;flex:1}
+.calh .now{border:1px solid var(--line);background:none;border-radius:12px;height:44px;padding:0 14px;font-size:15px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 6px;border-bottom:1px solid var(--line)}
+.grid i{font-style:normal;font-size:13px;color:var(--mut);text-align:center;padding-bottom:4px}
+.day{border:0;border-top:1px solid var(--line);background:none;min-height:66px;padding:2px 1px 4px;display:flex;flex-direction:column;gap:2px;text-align:left}
+.day>b{align-self:center;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.day.today>b{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.day.sel{background:var(--sf)}
+.day.sel>b{background:var(--ink);color:#fff}
+.day span{display:block;font-size:11px;line-height:16px;height:16px;overflow:hidden;white-space:nowrap;border-radius:4px;padding:0 3px;background:#e9e9eb;font-weight:600}
+.day span.w{background:var(--bg);box-shadow:inset 0 0 0 1px #9a9ca1}
+.day span.o{background:#fbe6ea;color:var(--redD)}
+.day span.d{background:none;color:var(--mut);text-decoration:line-through;font-weight:500}
+.day small{font-size:11px;line-height:14px;color:var(--mut);text-align:center}
+#dayH{scroll-margin-bottom:180px}
+.nil{padding:12px 16px;margin:0;color:var(--mut)}
+
 /* 입력 막대: 엄지가 닿는 아래쪽에 고정 */
 .add{position:fixed;left:0;right:0;bottom:var(--kb);z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.05)}
 .line{display:flex;gap:8px}
@@ -80,6 +99,7 @@ svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .go:hover{background:var(--redD)}
 .opts{display:none;gap:8px;padding-bottom:10px}
 .add.open .opts{display:grid}
+.app:has(.add.open) .list{padding-bottom:calc(var(--bar) + 200px + env(safe-area-inset-bottom))} /* 펼친 입력 막대에 마지막 줄이 가리지 않게 */
 .chips{display:flex;gap:6px}
 .chip{position:relative;flex:1 1 auto;height:44px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px;font-weight:600;white-space:nowrap;display:grid;place-items:center}
 .chip[aria-pressed=true],.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -148,7 +168,8 @@ fieldset.f>legend{margin-bottom:6px}
  .tabs{padding:0}.tab{flex:none;padding:0 20px}
  .tk{padding-right:0;margin-left:-8px}.list h2{padding-left:4px}
  .tk:hover{background:var(--sf)}
- .list{padding-bottom:80px}
+ .list,.app:has(.add.open) .list{padding-bottom:80px}
+ .calh{padding-left:4px}.grid{padding:0}.day{min-height:92px}.day:hover{background:var(--sf)}.day span{font-size:13px;line-height:20px;height:20px;padding:0 6px}.nil{padding-left:4px}
  dialog{width:min(520px,calc(100vw - 32px));margin:auto;border-radius:20px}
  #toast,.add.open~#toast{bottom:24px}
 }
@@ -276,7 +297,7 @@ const norm=d=>{const b=blankDoc();d=Object.assign(b,d||{});d.pref=Object.assign(
 
 /* state */
 let D=norm(ls.get('worklog.doc')),pending=!!ls.get('worklog.pending');
-const U={folder:ls.get('worklog.folder')||'all',tab:'todo',q:'',max:50};
+const U={folder:ls.get('worklog.folder')||'all',tab:'todo',q:'',max:50,day:ymd(new Date()),month:ymd(new Date()).slice(0,7)};
 let cfg=ls.get('worklog.cfg');
 let flash='',editId='',askFn=null,undoFn=null,foldKey='';
 const byId=id=>D.tasks.find(t=>t.id===id);
@@ -341,21 +362,21 @@ function commit(...ts){const now=Date.now();ts.forEach(t=>{if(t===true)D.mupd=no
 const fdById=id=>D.folders.find(f=>f.id===id);
 const inFolder=t=>U.folder==='all'||(U.folder==='none'?!fdById(t.folder):t.folder===U.folder);
 const isDone=t=>t.status==='완료';
-const inTab=(t,k)=>k==='done'?isDone(t):!isDone(t)&&t.kind===k;
+const inTab=(t,k)=>k==='cal'?!!t.due:k==='done'?isDone(t):!isDone(t)&&t.kind===k;
 const dueCmp=(a,b)=>(dueAt(a)?.getTime()??9e15)-(dueAt(b)?.getTime()??9e15)||String(b.created).localeCompare(String(a.created));
-const TABS=[['todo','할 일'],['wait','답변 대기'],['done','완료']];
+const TABS=[['todo','할 일'],['wait','답변 대기'],['done','완료'],['cal','달력']];
 const GROUPS=['지남','오늘','내일','7일 안','그 뒤','날짜 없음','보류','완료'];
 function group(t){
  if(isDone(t))return '완료';if(t.status==='보류')return '보류';if(!t.due)return '날짜 없음';if(isOver(t))return '지남';
  const n=Math.round((pD(t.due)-pD(ymd(new Date())))/864e5);return n<=0?'오늘':n===1?'내일':n<=7?'7일 안':'그 뒤';
 }
 function row(t,g){
- const sub=[];
+ const sub=[],cal=U.tab==='cal'&&!U.q;
  if(t.status==='진행중')sub.push('<em>진행중</em>');
- if(U.q&&t.kind==='wait')sub.push('답변 대기');
+ if((U.q||cal)&&t.kind==='wait')sub.push('답변 대기');
  if(t.who)sub.push(esc(t.who));
  if((U.folder==='all'||U.q)&&fdById(t.folder))sub.push(esc(fdById(t.folder).name));
- const dt=!t.due||g==='완료'?'':g==='오늘'||g==='내일'?t.time:fDate(t.due)+(t.time?`<br>${t.time}`:'');
+ const dt=cal?t.time:!t.due||g==='완료'?'':g==='오늘'||g==='내일'?t.time:fDate(t.due)+(t.time?`<br>${t.time}`:'');
  return `<li class="tk${isDone(t)?' done':''}${flash===t.id?' flash':''}" data-id="${esc(t.id)}"><button class="ck" type="button" data-a="check" aria-label="${esc(t.title)} ${isDone(t)?'다시 할 일로':'완료'}"><i>${CHK}</i></button><button class="bd" type="button" data-a="edit"><span><b>${esc(t.title)}</b>${sub.length?`<small>${sub.join(', ')}</small>`:''}</span>${dt?`<span class="dt${g==='지남'?' ov':''}">${dt}</span>`:''}</button></li>`;
 }
 function render(){
@@ -368,20 +389,32 @@ function render(){
   (none&&D.folders.length?chip('none','폴더 없음',act.filter(t=>!fdById(t.folder)).length):'')+`<button class="fd mng" type="button" id="fEdit">${PEN}폴더 편집</button>`;
  const k=U.q.trim().toLowerCase(),sc=D.tasks.filter(inFolder);
  $('#tabs').hidden=!!k;
- $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="tab" type="button" data-tab="${id}" aria-pressed="${U.tab===id}">${l}<span>${id==='done'?'':sc.filter(t=>inTab(t,id)).length||''}</span></button>`).join('');
+ $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="tab" type="button" data-tab="${id}" aria-pressed="${U.tab===id}">${l}<span>${id==='done'||id==='cal'?'':sc.filter(t=>inTab(t,id)).length||''}</span></button>`).join('');
  const a=k?D.tasks.filter(t=>[t.title,t.who,t.dept,t.instr,t.done,t.memo,t.res,t.out,...t.tags].join(' ').toLowerCase().includes(k)):sc.filter(t=>inTab(t,U.tab));
  a.sort((x,y)=>isDone(x)&&isDone(y)?(y.upd||0)-(x.upd||0):isDone(x)-isDone(y)||dueCmp(x,y));
  const by={};a.forEach(t=>(by[group(t)]??=[]).push(t));
  let left=U.max,h='';
+ if(U.tab==='cal'&&!k)h=calendar(a);else{
  for(const g of GROUPS){const l=by[g];if(!l||left<=0)continue;
   h+=(U.tab==='done'&&!k?'':`<h2${g==='지남'?' class="ov"':''}>${g} ${l.length}</h2>`)+`<ul>${l.slice(0,left).map(t=>row(t,g)).join('')}</ul>`;left-=l.length}
  if(a.length>U.max)h+=`<button class="more" type="button" id="more">${a.length-U.max}건 더 보기</button>`;
+ }
  $('#list').innerHTML=h||`<div class="empty">${k?'<b>찾는 업무가 없어요</b>다른 말로 검색해 보세요.':U.tab==='todo'?'<b>남은 할 일이 없어요</b>할 일을 적고 추가를 누르세요.':U.tab==='wait'?'<b>기다리는 답변이 없어요</b>누구에게 무엇을 받아야 하는지 적어 두세요.':'<b>완료한 업무가 없어요</b>동그라미를 누르면 여기로 옮겨져요.'}</div>`;
  const w=U.tab==='wait';
  $('#aTitle').placeholder=w?'기다리는 답변 적기':'할 일 적기';$('#aWho').placeholder=w?'답변 줄 사람 (선택)':'요청자 (선택)';
  const key=U.folder+JSON.stringify(D.folders);
  if(key!==foldKey){foldKey=key;fillFolders($('#aFolder'),U.folder)}
  flash='';
+}
+/* 달력: 끝난 일은 줄을 긋고 각 날짜의 맨 아래에 둔다 */
+function calendar(a){
+ const [y,m]=U.month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),td=ymd(new Date()),by={};
+ a.forEach(t=>(by[t.due]??=[]).push(t));
+ let h=`<div class="calh"><strong>${y}년 ${m}월</strong><button class="now" type="button" data-m="0">오늘</button><button class="ib" type="button" data-m="-1" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ib" type="button" data-m="1" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="grid">${[...WK].map(w=>`<i>${w}</i>`).join('')}`;
+ for(let d=1;d<=days;d++){const k=`${U.month}-${pad(d)}`,l=by[k]||[],n=l.length>3?2:3;
+  h+=`<button class="day${k===td?' today':''}${k===U.day?' sel':''}" type="button" data-day="${k}" aria-pressed="${k===U.day}" aria-label="${m}월 ${d}일 업무 ${l.length}건"${d===1?` style="grid-column-start:${first+1}"`:''}><b>${d}</b>${l.slice(0,n).map(t=>`<span class="${isDone(t)?'d':isOver(t)?'o':t.kind==='wait'?'w':''}">${esc(t.title)}</span>`).join('')}${l.length>n?`<small>+${l.length-n}</small>`:''}</button>`}
+ const l=by[U.day]||[];
+ return h+`</div><h2 id="dayH">${fDate(U.day)} ${l.length}건</h2>`+(l.length?`<ul>${l.map(t=>row(t,group(t))).join('')}</ul>`:'<p class="nil">이 날 마감인 업무가 없어요.</p>');
 }
 function fillFolders(s,v){s.innerHTML='<option value="">폴더 없음</option>'+D.folders.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');s.value=fdById(v)?v:''}
 
@@ -399,7 +432,9 @@ document.addEventListener('click',e=>{
  const at=s=>e.target.closest(s);let b;
  if(b=at('[data-folder]')){U.folder=b.dataset.folder;U.max=50;closeSearch();render();scrollTo(0,0);$('#folders .on')?.scrollIntoView({block:'nearest',inline:'center'});return}
  if(at('#fEdit')){renderFold();$('#fErr').textContent='';$('#fNew').value='';$('#dFold').showModal();return}
- if(b=at('[data-tab]')){U.tab=b.dataset.tab;U.max=50;render();scrollTo(0,0);return}
+ if(b=at('[data-tab]')){const was=U.tab;U.tab=b.dataset.tab;U.max=50;if(!$('#aTitle').value.trim()&&(was==='cal'||U.tab==='cal'))setDue(U.tab==='cal'?U.day:'');render();scrollTo(0,0);return}
+ if(b=at('[data-day]')){U.day=b.dataset.day;setDue(U.day);render();$(`[data-day="${U.day}"]`).focus({preventScroll:true});$('#dayH').scrollIntoView({block:'nearest'});return}
+ if(b=at('[data-m]')){const n=+b.dataset.m,[y,m]=U.month.split('-').map(Number);if(n)U.month=ymd(new Date(y,m-1+n,1)).slice(0,7);else{U.day=ymd(new Date());U.month=U.day.slice(0,7);setDue(U.day)}render();$(`[data-m="${n}"]`).focus({preventScroll:true});return}
  if(at('#more')){U.max+=100;render();return}
  if(b=at('[data-close]')){b.closest('dialog').close();return}
  if(b=at('[data-a]')){const t=byId(b.closest('[data-id]').dataset.id);if(t)b.dataset.a==='check'?toggle(t):openEdit(t)}
@@ -430,7 +465,9 @@ add.addEventListener('submit',e=>{
  const kind=U.tab==='wait'?'wait':'todo',folder=$('#aFolder').value;
  const t={id:uid(),folder,kind,title,who:$('#aWho').value.trim(),dept:'',cat:'기타',due:aDue,time:'',status:'대기',star:false,mit:false,secs:0,instr:'',done:'',memo:'',tags:[],res:'',out:'',isMemo:!aDue&&kind==='todo',created:nowStr(),upd:0};
  D.tasks.push(t);$('#aTitle').value='';$('#aWho').value='';setDue('');
- if(U.tab==='done')U.tab='todo';if(!inFolder(t))U.folder=folder||'all';if(U.q)closeSearch();
+ if(U.tab==='done'||U.tab==='cal'&&!t.due)U.tab='todo';
+ if(U.tab==='cal'){U.day=t.due;U.month=t.due.slice(0,7);setDue(U.day)} /* 달력에서는 고른 날짜를 이어서 쓴다 */
+ if(!inFolder(t))U.folder=folder||'all';if(U.q)closeSearch();
  flash=t.id;foldKey='';commit(t); /* 폴더 선택은 지금 보는 폴더로 되돌린다 */
  $(`[data-id="${CSS.escape(t.id)}"]`)?.scrollIntoView({block:'center'});
  $('#aTitle').focus({preventScroll:true});toast('추가했어요');
