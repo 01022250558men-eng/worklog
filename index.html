@@ -269,6 +269,7 @@ fieldset.f>legend{margin-bottom:6px}
    <label class="f"><span>데이터 저장소</span><input class="in" id="kRepo" spellcheck="false"></label>
   </div>
   <div class="err" id="kErr" role="alert"></div>
+  <button class="sec" type="button" id="kMake" style="flex:none" hidden>비공개 저장소 새로 만들고 연결</button>
  </div>
  <div class="df"><button class="sec" type="button" id="kLocal">이 기기에서만 쓰기</button><button class="pri" type="submit" id="kOk">연결</button></div>
 </form></dialog>
@@ -549,14 +550,28 @@ $('#syncEdit').onclick=()=>{$('#dSet').close();openConn()};
 $('#syncOff').onclick=()=>{$('#dSet').close();ask('이 기기 연결을 해제할까요?','이 기기에 저장된 토큰을 지워요. GitHub에 저장된 업무는 그대로 남아요.',()=>{cfg={local:true};ls.set('worklog.cfg',cfg);sha=etag=null;fails=0;clearTimeout(saveT);setSync('off')},'해제')};
 
 /* connect */
-function openConn(){$('#kOwner').value=cfg?.owner||'01022250558men-eng';$('#kRepo').value=cfg?.repo||'worklog-data';$('#kToken').value='';$('#kErr').textContent=syncState==='auth'?syncMsg:'';$('#kLocal').textContent=cfg?.token?'취소':'이 기기에서만 쓰기';$('#dConn').showModal();$('#kToken').focus()}
+function openConn(){$('#kOwner').value=cfg?.owner||'01022250558men-eng';$('#kRepo').value=cfg?.repo||'worklog-data';$('#kToken').value='';$('#kErr').textContent=syncState==='auth'?syncMsg:'';$('#kMake').hidden=true;$('#kLocal').textContent=cfg?.token?'취소':'이 기기에서만 쓰기';$('#dConn').showModal();$('#kToken').focus()}
+/* 저장소가 안 보이는 이유는 GitHub이 알려 주지 않으므로, 토큰의 계정과 권한을 직접 확인해 구분한다 */
+async function diagnose(){
+ const u=await gh('/user');if(!u.ok)return why(u);
+ const login=(await u.json()).login,sc=u.headers.get('X-OAuth-Scopes'),classic=!cfg.token.startsWith('github_pat_');
+ if(login.toLowerCase()!==cfg.owner.toLowerCase())return `이 토큰은 "${login}" 계정에서 만든 거예요. GitHub에서 로그아웃하고 "${cfg.owner}" 계정으로 로그인한 뒤 토큰을 다시 만들어 주세요.`;
+ if(!classic)return `토큰을 만들 때 ${cfg.repo} 저장소를 고르지 않았어요. 위의 "토큰 만들기"로 새로 만들어 넣어 주세요.`;
+ if(!(sc||'').split(/,\s*/).includes('repo'))return '토큰에 "repo" 권한이 체크되지 않았어요. 위의 "토큰 만들기"를 열고 맨 위 repo가 체크된 채로 만들어 주세요.';
+ $('#kMake').hidden=false;
+ return `토큰은 정상인데 "${login}" 계정에 ${cfg.repo} 저장소가 없어요. 지워졌거나 이름이 바뀐 것 같아요. 이름이 바뀌었으면 위 칸을 고치고, 없으면 아래 버튼으로 새로 만드세요. 이 기기에 있는 업무가 새 저장소에 저장돼요.`;
+}
+$('#kMake').onclick=async()=>{const b=$('#kMake'),prev=cfg,name=$('#kRepo').value.trim();b.disabled=true;cfg={owner:$('#kOwner').value.trim(),repo:name,token:$('#kToken').value.trim()};let ok=false;
+ try{const r=await gh('/user/repos',{method:'POST',body:JSON.stringify({name,private:true,description:'WorkLog 업무 데이터'})});if(!r.ok)throw r;ok=true}
+ catch(e){$('#kErr').textContent='저장소를 만들지 못했어요. '+(e instanceof Response?await why(e):'인터넷 연결을 확인해 주세요.')}
+ cfg=prev;b.disabled=false;if(ok){b.hidden=true;$('#kForm').requestSubmit()}};
 $('#kForm').addEventListener('submit',async e=>{
  e.preventDefault();const next={owner:$('#kOwner').value.trim(),repo:$('#kRepo').value.trim(),token:$('#kToken').value.trim()};
  if(!next.owner||!next.repo||!next.token){$('#kErr').textContent='아이디, 저장소 이름, 토큰을 모두 적어 주세요.';return}
- const prev=cfg;cfg=next;$('#kOk').disabled=true;$('#kOk').textContent='확인 중…';$('#kErr').textContent='';
+ const prev=cfg;cfg=next;$('#kOk').disabled=true;$('#kOk').textContent='확인 중…';$('#kErr').textContent='';$('#kMake').hidden=true;
  try{const r=await gh(RP());if(!r.ok)throw r;const j=await r.json();if(j.permissions&&!j.permissions.push)throw new Error('토큰에 쓰기 권한이 없어요. Contents 권한을 "Read and write"로 해 주세요.');if(!j.private)throw new Error('이 저장소는 공개 저장소예요. 업무 내용이 누구에게나 보이니 비공개 저장소를 적어 주세요.');
   ls.set('worklog.cfg',cfg);sha=etag=null;fails=0;clearTimeout(saveT);$('#dConn').close();pending=pending||D.tasks.length>0;await connectAndLoad();toast('GitHub에 연결했어요');
- }catch(err){cfg=prev;$('#kErr').textContent=err instanceof Error?err.message:await why(err)}
+ }catch(err){let m;try{m=err instanceof Response?await(err.status===404?diagnose():why(err)):err.name==='TypeError'||err.name==='TimeoutError'?'인터넷 연결을 확인해 주세요.':err.message}catch{m='인터넷 연결을 확인해 주세요.'}cfg=prev;$('#kErr').textContent=m;$('#kErr').scrollIntoView({block:'nearest'})}
  $('#kOk').disabled=false;$('#kOk').textContent='연결';
 });
 $('#kLocal').onclick=()=>{if(cfg?.token){$('#dConn').close();return}cfg={local:true};ls.set('worklog.cfg',cfg);$('#dConn').close();setSync('off')};
